@@ -5,7 +5,7 @@ import '../../../../shared/components/metric_tile.dart';
 import '../../domain/entities/delivery_order.dart';
 import '../mappers/delivery_ui_mapper.dart';
 
-/// Top summary KPI row showing Total, Active, and Delivered delivery counts.
+/// Top summary KPI row showing pastel-tinted Total, Active, and Delivered counts.
 class SummaryCards extends StatelessWidget {
   const SummaryCards({
     super.key,
@@ -24,7 +24,8 @@ class SummaryCards extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     final l10n = AppLocalizations.of(context);
     final valueStyle = textTheme.headlineSmall?.copyWith(
-      fontWeight: FontWeight.w700,
+      fontWeight: FontWeight.w800,
+      letterSpacing: -0.4,
     );
 
     return Row(
@@ -33,9 +34,10 @@ class SummaryCards extends StatelessWidget {
           child: MetricTile(
             label: l10n.totalLabel,
             value: '$totalCount',
-            icon: Icons.receipt_long_rounded,
-            accentColor: scheme.primary,
+            icon: Icons.inventory_2_rounded,
+            accentColor: scheme.secondary,
             valueStyle: valueStyle,
+            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 12),
           ),
         ),
         const SizedBox(width: 10),
@@ -43,12 +45,13 @@ class SummaryCards extends StatelessWidget {
           child: MetricTile(
             label: l10n.activeLabel,
             value: '$activeCount',
-            icon: Icons.delivery_dining_rounded,
+            icon: Icons.local_shipping_rounded,
             accentColor: DeliveryUiMapper.statusColor(
               DeliveryStatus.pending,
               scheme,
             ),
             valueStyle: valueStyle,
+            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 12),
           ),
         ),
         const SizedBox(width: 10),
@@ -56,12 +59,13 @@ class SummaryCards extends StatelessWidget {
           child: MetricTile(
             label: l10n.deliveredLabel,
             value: '$deliveredCount',
-            icon: Icons.task_alt_rounded,
+            icon: Icons.verified_rounded,
             accentColor: DeliveryUiMapper.statusColor(
               DeliveryStatus.delivered,
               scheme,
             ),
             valueStyle: valueStyle,
+            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 12),
           ),
         ),
       ],

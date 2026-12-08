@@ -22,7 +22,7 @@ class DeliveryInfoCard extends StatelessWidget {
         children: [
           Text(
             l10n.orderInformation,
-            style: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+            style: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
           ),
           const SizedBox(height: 14),
           _InfoRow(
@@ -32,33 +32,33 @@ class DeliveryInfoCard extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           _InfoRow(
-            icon: Icons.person_outline_rounded,
+            icon: Icons.person_rounded,
             label: l10n.recipient,
             value: order.recipientName,
           ),
           const SizedBox(height: 12),
           _InfoRow(
-            icon: Icons.location_on_outlined,
+            icon: Icons.location_on_rounded,
             label: l10n.deliveryAddress,
             value: order.address,
           ),
           const SizedBox(height: 12),
           _InfoRow(
-            icon: Icons.access_time_rounded,
+            icon: Icons.schedule_rounded,
             label: l10n.estimatedTime,
             value: order.estimatedTime,
           ),
           const SizedBox(height: 12),
           _InfoRow(
-            icon: Icons.payments_outlined,
+            icon: Icons.payments_rounded,
             label: l10n.deliveryFee,
             value: Formatters.currency(order.fee),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 14),
           const Divider(),
-          const SizedBox(height: 12),
+          const SizedBox(height: 14),
           _InfoRow(
-            icon: Icons.event_note_outlined,
+            icon: Icons.event_note_rounded,
             label: l10n.createdAt,
             value: Formatters.timestamp(order.createdAt),
           ),
@@ -93,7 +93,15 @@ class _InfoRow extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icon, size: 20, color: scheme.primary),
+        Container(
+          width: 34,
+          height: 34,
+          decoration: BoxDecoration(
+            color: scheme.surfaceContainerLow,
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Icon(icon, size: 17, color: scheme.secondary),
+        ),
         const SizedBox(width: 12),
         Expanded(
           child: Column(
@@ -101,12 +109,18 @@ class _InfoRow extends StatelessWidget {
             children: [
               Text(
                 label,
-                style: textTheme.labelMedium?.copyWith(
+                style: textTheme.labelSmall?.copyWith(
                   color: scheme.onSurfaceVariant,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
               const SizedBox(height: 2),
-              Text(value, style: textTheme.bodyLarge),
+              Text(
+                value,
+                style: textTheme.bodyMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
             ],
           ),
         ),

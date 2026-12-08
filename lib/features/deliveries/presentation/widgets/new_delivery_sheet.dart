@@ -211,10 +211,8 @@ class _NewDeliverySheetState extends State<NewDeliverySheet> {
               FilledButton.icon(
                 onPressed: _isSubmitting ? null : _submit,
                 style: FilledButton.styleFrom(
-                  minimumSize: const Size.fromHeight(50),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
-                  ),
+                  minimumSize: const Size.fromHeight(54),
+                  shape: const StadiumBorder(),
                 ),
                 icon: _isSubmitting
                     ? const SizedBox(

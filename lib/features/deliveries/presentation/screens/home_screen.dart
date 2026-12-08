@@ -138,29 +138,65 @@ class _HomeScreenState extends State<HomeScreen> {
     final themeProvider = context.watch<ThemeProvider>();
     final localeProvider = context.watch<LocaleProvider>();
     final l10n = AppLocalizations.of(context);
+    final scheme = Theme.of(context).colorScheme;
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(l10n.appTitle),
+        titleSpacing: 16,
+        title: Row(
+          children: [
+            Container(
+              width: 34,
+              height: 34,
+              decoration: BoxDecoration(
+                color: scheme.primary,
+                borderRadius: BorderRadius.circular(11),
+              ),
+              child: Icon(
+                Icons.local_shipping_rounded,
+                size: 18,
+                color: scheme.onPrimary,
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                l10n.appTitle,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
+        ),
         actions: [
           Semantics(
             button: true,
             label: l10n.switchLanguageTooltip,
-            child: TextButton(
-              onPressed: () => localeProvider.toggleLocale(),
-              style: TextButton.styleFrom(
-                minimumSize: const Size(40, 40),
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-              ),
-              child: Text(
-                l10n.languageCodeLabel,
-                style: Theme.of(context).textTheme.labelLarge
-                    ?.copyWith(fontWeight: FontWeight.w700),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              child: TextButton(
+                onPressed: () => localeProvider.toggleLocale(),
+                style: TextButton.styleFrom(
+                  backgroundColor: scheme.surfaceContainerLowest,
+                  foregroundColor: scheme.onSurface,
+                  side: BorderSide(color: scheme.outlineVariant),
+                  shape: const StadiumBorder(),
+                  minimumSize: const Size(36, 32),
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+                child: Text(
+                  l10n.languageCodeLabel,
+                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
               ),
             ),
           ),
           IconButton(
             tooltip: l10n.operationalSummary,
+            visualDensity: VisualDensity.compact,
             onPressed: provider.viewState == DeliveryViewState.loaded
                 ? () => _openSummarySheet(context, provider)
                 : null,
@@ -168,11 +204,13 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
           IconButton(
             tooltip: '${themeProvider.themeModeLabel} (tap to switch)',
+            visualDensity: VisualDensity.compact,
             onPressed: () => themeProvider.cycleThemeMode(),
             icon: Icon(themeProvider.themeModeIcon),
           ),
           IconButton(
             tooltip: l10n.refresh,
+            visualDensity: VisualDensity.compact,
             onPressed: provider.viewState == DeliveryViewState.loading
                 ? null
                 : () => provider.loadOrders(),
@@ -180,6 +218,9 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
           PopupMenuButton<_HomeMenuAction>(
             tooltip: l10n.moreOptions,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+            ),
             onSelected: (action) {
               switch (action) {
                 case _HomeMenuAction.resetDemo:
@@ -319,7 +360,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
                   sliver: SliverList.separated(
                     itemCount: orders.length,
-                    separatorBuilder: (_, _) => const SizedBox(height: 12),
+                    separatorBuilder: (_, _) => const SizedBox(height: 14),
                     itemBuilder: (context, index) {
                       final order = orders[index];
                       return DeliveryCard(

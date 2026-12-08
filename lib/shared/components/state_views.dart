@@ -10,6 +10,7 @@ class LoadingView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     final displayMessage =
         message ?? AppLocalizations.of(context).loadingDeliveries;
 
@@ -19,12 +20,26 @@ class LoadingView extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const CircularProgressIndicator(),
+            Container(
+              width: 60,
+              height: 60,
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: scheme.surfaceContainerLowest,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: scheme.outlineVariant),
+              ),
+              child: CircularProgressIndicator(
+                strokeWidth: 2.8,
+                color: scheme.secondary,
+              ),
+            ),
             const SizedBox(height: 16),
             Text(
               displayMessage,
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
+                color: scheme.onSurfaceVariant,
+                fontWeight: FontWeight.w600,
               ),
             ),
           ],
@@ -53,12 +68,24 @@ class ErrorView extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.cloud_off_rounded, size: 56, color: scheme.error),
-            const SizedBox(height: 16),
+            Container(
+              width: 68,
+              height: 68,
+              decoration: BoxDecoration(
+                color: scheme.error.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(22),
+              ),
+              child: Icon(
+                Icons.cloud_off_rounded,
+                size: 34,
+                color: scheme.error,
+              ),
+            ),
+            const SizedBox(height: 18),
             Text(
               l10n.somethingWentWrong,
               style: textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w800,
               ),
               textAlign: TextAlign.center,
             ),
@@ -70,7 +97,7 @@ class ErrorView extends StatelessWidget {
               ),
               textAlign: TextAlign.center,
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 22),
             FilledButton.icon(
               onPressed: onRetry,
               icon: const Icon(Icons.refresh_rounded),
@@ -109,16 +136,24 @@ class EmptyView extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              Icons.inbox_outlined,
-              size: 56,
-              color: scheme.onSurfaceVariant,
+            Container(
+              width: 68,
+              height: 68,
+              decoration: BoxDecoration(
+                color: scheme.secondary.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(22),
+              ),
+              child: Icon(
+                Icons.inventory_2_outlined,
+                size: 34,
+                color: scheme.secondary,
+              ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 18),
             Text(
               title,
               style: textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w800,
               ),
               textAlign: TextAlign.center,
             ),
@@ -131,7 +166,7 @@ class EmptyView extends StatelessWidget {
               textAlign: TextAlign.center,
             ),
             if (actionLabel != null && onAction != null) ...[
-              const SizedBox(height: 20),
+              const SizedBox(height: 22),
               OutlinedButton.icon(
                 onPressed: onAction,
                 icon: const Icon(Icons.filter_alt_off_rounded),

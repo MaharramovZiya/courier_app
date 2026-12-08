@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../core/constants/app_constants.dart';
-import 'app_card.dart';
 
-/// Reusable KPI/metric tile component with semantic labeling.
+/// Reusable pastel-tinted KPI/metric tile component with semantic labeling.
 class MetricTile extends StatelessWidget {
   const MetricTile({
     super.key,
@@ -11,6 +10,7 @@ class MetricTile extends StatelessWidget {
     required this.value,
     required this.icon,
     required this.accentColor,
+    this.tintColor,
     this.valueStyle,
     this.padding = const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
   });
@@ -19,6 +19,7 @@ class MetricTile extends StatelessWidget {
   final String value;
   final IconData icon;
   final Color accentColor;
+  final Color? tintColor;
   final TextStyle? valueStyle;
   final EdgeInsetsGeometry padding;
 
@@ -26,33 +27,62 @@ class MetricTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
+    final isDark = scheme.brightness == Brightness.dark;
+    final bgColor =
+        tintColor ??
+        accentColor.withValues(alpha: isDark ? 0.14 : 0.10);
 
     return Semantics(
       label: '$label: $value',
-      child: AppCard(
+      child: Container(
         padding: padding,
-        borderRadius: AppConstants.compactBorderRadius,
-        backgroundColor: scheme.surfaceContainerLow,
+        decoration: BoxDecoration(
+          color: bgColor,
+          borderRadius: BorderRadius.circular(AppConstants.compactBorderRadius),
+          border: Border.all(
+            color: accentColor.withValues(alpha: isDark ? 0.28 : 0.18),
+          ),
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(icon, size: 20, color: accentColor),
-            const SizedBox(height: 8),
-            Text(
-              value,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style:
-                  valueStyle ??
-                  textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+            Row(
+              children: [
+                Container(
+                  width: 28,
+                  height: 28,
+                  decoration: BoxDecoration(
+                    color: isDark
+                        ? accentColor.withValues(alpha: 0.22)
+                        : Colors.white.withValues(alpha: 0.85),
+                    borderRadius: BorderRadius.circular(9),
+                  ),
+                  child: Icon(icon, size: 16, color: accentColor),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    value,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style:
+                        valueStyle ??
+                        textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -0.3,
+                        ),
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(height: 2),
+            const SizedBox(height: 6),
             Text(
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: textTheme.bodySmall?.copyWith(
+              style: textTheme.labelMedium?.copyWith(
                 color: scheme.onSurfaceVariant,
+                fontWeight: FontWeight.w600,
               ),
             ),
           ],
