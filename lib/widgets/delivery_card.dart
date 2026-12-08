@@ -4,11 +4,7 @@ import '../models/delivery_order.dart';
 import 'status_badge.dart';
 
 class DeliveryCard extends StatelessWidget {
-  const DeliveryCard({
-    super.key,
-    required this.order,
-    required this.onTap,
-  });
+  const DeliveryCard({super.key, required this.order, required this.onTap});
 
   final DeliveryOrder order;
   final VoidCallback onTap;

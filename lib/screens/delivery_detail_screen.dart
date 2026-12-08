@@ -6,10 +6,7 @@ import '../providers/delivery_provider.dart';
 import '../widgets/status_badge.dart';
 
 class DeliveryDetailScreen extends StatelessWidget {
-  const DeliveryDetailScreen({
-    super.key,
-    required this.orderId,
-  });
+  const DeliveryDetailScreen({super.key, required this.orderId});
 
   final String orderId;
 
@@ -46,9 +43,7 @@ class DeliveryDetailScreen extends StatelessWidget {
     if (order == null) {
       return Scaffold(
         appBar: AppBar(title: const Text('Delivery Details')),
-        body: const Center(
-          child: Text('Delivery order not found.'),
-        ),
+        body: const Center(child: Text('Delivery order not found.')),
       );
     }
 
@@ -57,9 +52,7 @@ class DeliveryDetailScreen extends StatelessWidget {
     final nextActionLabel = order.status.nextActionLabel;
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(order.trackingCode),
-      ),
+      appBar: AppBar(title: Text(order.trackingCode)),
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 720),
@@ -191,13 +184,19 @@ class DeliveryDetailScreen extends StatelessWidget {
                     children: [
                       Icon(
                         Icons.verified_rounded,
-                        color: Colors.green.shade700,
+                        color: deliveryStatusColor(
+                          DeliveryStatus.delivered,
+                          scheme,
+                        ),
                       ),
                       const SizedBox(width: 8),
                       Text(
                         'This delivery has been completed.',
                         style: textTheme.bodyMedium?.copyWith(
-                          color: Colors.green.shade800,
+                          color: deliveryStatusColor(
+                            DeliveryStatus.delivered,
+                            scheme,
+                          ),
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -240,7 +239,9 @@ class _StatusTimeline extends StatelessWidget {
                   height: 24,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: isCompleted ? activeColor : scheme.surfaceContainerHighest,
+                    color: isCompleted
+                        ? activeColor
+                        : scheme.surfaceContainerHighest,
                   ),
                   child: Icon(
                     isCompleted ? Icons.check_rounded : Icons.circle,
@@ -266,8 +267,9 @@ class _StatusTimeline extends StatelessWidget {
               child: Text(
                 step.label,
                 style: textTheme.bodyMedium?.copyWith(
-                  fontWeight:
-                      step == currentStatus ? FontWeight.w700 : FontWeight.w500,
+                  fontWeight: step == currentStatus
+                      ? FontWeight.w700
+                      : FontWeight.w500,
                   color: isCompleted
                       ? scheme.onSurface
                       : scheme.onSurfaceVariant,
@@ -313,10 +315,7 @@ class _DetailRow extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 2),
-              Text(
-                value,
-                style: textTheme.bodyLarge,
-              ),
+              Text(value, style: textTheme.bodyLarge),
             ],
           ),
         ),

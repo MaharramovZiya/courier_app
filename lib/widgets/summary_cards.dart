@@ -15,6 +15,7 @@ class SummaryCards extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final isDark = scheme.brightness == Brightness.dark;
 
     return Row(
       children: [
@@ -32,7 +33,9 @@ class SummaryCards extends StatelessWidget {
             label: 'Active',
             value: activeCount,
             icon: Icons.delivery_dining_rounded,
-            accentColor: Colors.orange.shade700,
+            accentColor: isDark
+                ? Colors.orange.shade300
+                : Colors.orange.shade700,
           ),
         ),
         const SizedBox(width: 10),
@@ -41,7 +44,7 @@ class SummaryCards extends StatelessWidget {
             label: 'Delivered',
             value: deliveredCount,
             icon: Icons.task_alt_rounded,
-            accentColor: Colors.green.shade700,
+            accentColor: isDark ? Colors.green.shade300 : Colors.green.shade700,
           ),
         ),
       ],

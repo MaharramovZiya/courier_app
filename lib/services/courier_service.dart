@@ -12,9 +12,7 @@ class CourierServiceException implements Exception {
 }
 
 class CourierService {
-  CourierService({
-    this.networkDelay = const Duration(milliseconds: 600),
-  });
+  CourierService({this.networkDelay = const Duration(milliseconds: 600)});
 
   final Duration networkDelay;
 

@@ -3,15 +3,16 @@ import 'package:flutter/material.dart';
 import '../models/delivery_order.dart';
 
 Color deliveryStatusColor(DeliveryStatus status, ColorScheme scheme) {
+  final isDark = scheme.brightness == Brightness.dark;
   switch (status) {
     case DeliveryStatus.pending:
-      return Colors.orange.shade700;
+      return isDark ? Colors.orange.shade300 : Colors.orange.shade700;
     case DeliveryStatus.pickedUp:
       return scheme.primary;
     case DeliveryStatus.onTheWay:
-      return Colors.teal.shade700;
+      return isDark ? Colors.teal.shade300 : Colors.teal.shade700;
     case DeliveryStatus.delivered:
-      return Colors.green.shade700;
+      return isDark ? Colors.green.shade300 : Colors.green.shade700;
   }
 }
 
@@ -29,10 +30,7 @@ IconData deliveryStatusIcon(DeliveryStatus status) {
 }
 
 class StatusBadge extends StatelessWidget {
-  const StatusBadge({
-    super.key,
-    required this.status,
-  });
+  const StatusBadge({super.key, required this.status});
 
   final DeliveryStatus status;
 
@@ -50,18 +48,12 @@ class StatusBadge extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(
-            deliveryStatusIcon(status),
-            size: 14,
-            color: color,
-          ),
+          Icon(deliveryStatusIcon(status), size: 14, color: color),
           const SizedBox(width: 5),
           Text(
             status.label,
-            style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                  color: color,
-                  fontWeight: FontWeight.w600,
-                ),
+            style: Theme.of(context).textTheme.labelMedium
+                ?.copyWith(color: color, fontWeight: FontWeight.w600),
           ),
         ],
       ),

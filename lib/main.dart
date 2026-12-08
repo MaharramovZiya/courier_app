@@ -3,23 +3,21 @@ import 'package:provider/provider.dart';
 
 import 'providers/delivery_provider.dart';
 import 'screens/home_screen.dart';
+import 'services/courier_service.dart';
 
 void main() {
   runApp(const CourierApp());
 }
 
 class CourierApp extends StatelessWidget {
-  const CourierApp({
-    super.key,
-    this.provider,
-  });
+  const CourierApp({super.key, this.service});
 
-  final DeliveryProvider? provider;
+  final CourierService? service;
 
   @override
   Widget build(BuildContext context) {
     return ChangeNotifierProvider<DeliveryProvider>(
-      create: (_) => provider ?? (DeliveryProvider()..loadOrders()),
+      create: (_) => DeliveryProvider(service: service)..loadOrders(),
       child: MaterialApp(
         title: 'Courier Tracker',
         debugShowCheckedModeBanner: false,

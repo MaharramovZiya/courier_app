@@ -54,10 +54,16 @@ class _HomeScreenState extends State<HomeScreen> {
               PopupMenuItem<String>(
                 value: 'simulate_error',
                 child: Row(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
                     Icon(Icons.wifi_off_rounded, size: 18),
                     SizedBox(width: 8),
-                    Text('Simulate Network Error'),
+                    Flexible(
+                      child: Text(
+                        'Simulate Network Error',
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -157,8 +163,9 @@ class _HomeScreenState extends State<HomeScreen> {
                     subtitle: provider.hasActiveFilters
                         ? 'Try adjusting your search query or status filter.'
                         : 'Pull down to refresh and check for new assignments.',
-                    actionLabel:
-                        provider.hasActiveFilters ? 'Clear filters' : null,
+                    actionLabel: provider.hasActiveFilters
+                        ? 'Clear filters'
+                        : null,
                     onAction: provider.hasActiveFilters
                         ? () => _clearSearchAndFilters(provider)
                         : null,
@@ -177,9 +184,8 @@ class _HomeScreenState extends State<HomeScreen> {
                         onTap: () {
                           Navigator.of(context).push(
                             MaterialPageRoute<void>(
-                              builder: (_) => DeliveryDetailScreen(
-                                orderId: order.id,
-                              ),
+                              builder: (_) =>
+                                  DeliveryDetailScreen(orderId: order.id),
                             ),
                           );
                         },

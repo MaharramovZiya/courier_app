@@ -62,8 +62,8 @@ flutter test
 
 ## Screenshots
 
-> Add screenshots of the app here once captured.
+> Screenshots coming soon — place images in `docs/screenshots/` and link them below.
 
 | Home Dashboard | Delivery Details | Error / Retry State |
 | :---: | :---: | :---: |
-| ![Home Dashboard](docs/screenshots/home.png) | ![Delivery Details](docs/screenshots/details.png) | ![Error State](docs/screenshots/error.png) |
+| *Home screen screenshot* | *Detail screen screenshot* | *Error & retry state screenshot* |

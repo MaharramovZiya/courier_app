@@ -1,10 +1,7 @@
 import 'package:flutter/material.dart';
 
 class LoadingView extends StatelessWidget {
-  const LoadingView({
-    super.key,
-    this.message = 'Loading deliveries...',
-  });
+  const LoadingView({super.key, this.message = 'Loading deliveries...'});
 
   final String message;
 
@@ -21,8 +18,8 @@ class LoadingView extends StatelessWidget {
             Text(
               message,
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
             ),
           ],
         ),
@@ -32,11 +29,7 @@ class LoadingView extends StatelessWidget {
 }
 
 class ErrorView extends StatelessWidget {
-  const ErrorView({
-    super.key,
-    required this.message,
-    required this.onRetry,
-  });
+  const ErrorView({super.key, required this.message, required this.onRetry});
 
   final String message;
   final VoidCallback onRetry;
@@ -52,11 +45,7 @@ class ErrorView extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              Icons.cloud_off_rounded,
-              size: 56,
-              color: scheme.error,
-            ),
+            Icon(Icons.cloud_off_rounded, size: 56, color: scheme.error),
             const SizedBox(height: 16),
             Text(
               'Something went wrong',
