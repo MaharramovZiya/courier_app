@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../l10n/app_localizations.dart';
 import '../providers/delivery_provider.dart';
 
 class NewDeliverySheet extends StatefulWidget {
@@ -75,6 +76,7 @@ class _NewDeliverySheetState extends State<NewDeliverySheet> {
   Widget build(BuildContext context) {
     final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
     final textTheme = Theme.of(context).textTheme;
+    final l10n = AppLocalizations.of(context);
 
     return Padding(
       padding: EdgeInsets.fromLTRB(20, 16, 20, bottomInset + 24),
@@ -89,7 +91,7 @@ class _NewDeliverySheetState extends State<NewDeliverySheet> {
                 children: [
                   Expanded(
                     child: Text(
-                      'New Delivery',
+                      l10n.newDelivery,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: textTheme.titleLarge?.copyWith(
@@ -98,7 +100,7 @@ class _NewDeliverySheetState extends State<NewDeliverySheet> {
                     ),
                   ),
                   IconButton(
-                    tooltip: 'Close',
+                    tooltip: l10n.close,
                     onPressed: _isSubmitting
                         ? null
                         : () => Navigator.of(context).pop(),
@@ -111,19 +113,19 @@ class _NewDeliverySheetState extends State<NewDeliverySheet> {
                 controller: _recipientController,
                 textInputAction: TextInputAction.next,
                 textCapitalization: TextCapitalization.words,
-                decoration: const InputDecoration(
-                  labelText: 'Recipient Name',
+                decoration: InputDecoration(
+                  labelText: l10n.recipientNameLabel,
                   hintText: 'e.g. Kamran Mammadov',
-                  prefixIcon: Icon(Icons.person_outline_rounded),
-                  border: OutlineInputBorder(),
+                  prefixIcon: const Icon(Icons.person_outline_rounded),
+                  border: const OutlineInputBorder(),
                 ),
                 validator: (value) {
                   final trimmed = value?.trim() ?? '';
                   if (trimmed.isEmpty) {
-                    return 'Recipient name is required.';
+                    return l10n.recipientRequired;
                   }
                   if (trimmed.length < 2) {
-                    return 'Enter at least 2 characters.';
+                    return l10n.minTwoChars;
                   }
                   return null;
                 },
@@ -133,16 +135,16 @@ class _NewDeliverySheetState extends State<NewDeliverySheet> {
                 controller: _addressController,
                 textInputAction: TextInputAction.next,
                 maxLines: 2,
-                decoration: const InputDecoration(
-                  labelText: 'Delivery Address',
+                decoration: InputDecoration(
+                  labelText: l10n.deliveryAddressLabel,
                   hintText: 'Street, building, apartment, city',
-                  prefixIcon: Icon(Icons.location_on_outlined),
-                  border: OutlineInputBorder(),
+                  prefixIcon: const Icon(Icons.location_on_outlined),
+                  border: const OutlineInputBorder(),
                 ),
                 validator: (value) {
                   final trimmed = value?.trim() ?? '';
                   if (trimmed.isEmpty) {
-                    return 'Delivery address is required.';
+                    return l10n.addressRequired;
                   }
                   return null;
                 },
@@ -150,10 +152,10 @@ class _NewDeliverySheetState extends State<NewDeliverySheet> {
               const SizedBox(height: 14),
               DropdownButtonFormField<String>(
                 initialValue: _selectedEta,
-                decoration: const InputDecoration(
-                  labelText: 'Estimated Delivery Time',
-                  prefixIcon: Icon(Icons.access_time_rounded),
-                  border: OutlineInputBorder(),
+                decoration: InputDecoration(
+                  labelText: l10n.estimatedDeliveryTimeLabel,
+                  prefixIcon: const Icon(Icons.access_time_rounded),
+                  border: const OutlineInputBorder(),
                 ),
                 items: _etaPresets
                     .map(
@@ -179,20 +181,20 @@ class _NewDeliverySheetState extends State<NewDeliverySheet> {
                 ),
                 textInputAction: TextInputAction.done,
                 onFieldSubmitted: (_) => _submit(),
-                decoration: const InputDecoration(
-                  labelText: 'Delivery Fee (\$)',
+                decoration: InputDecoration(
+                  labelText: l10n.deliveryFeeLabel,
                   hintText: 'e.g. 5.50',
-                  prefixIcon: Icon(Icons.payments_outlined),
-                  border: OutlineInputBorder(),
+                  prefixIcon: const Icon(Icons.payments_outlined),
+                  border: const OutlineInputBorder(),
                 ),
                 validator: (value) {
                   final trimmed = value?.trim().replaceAll(',', '.') ?? '';
                   if (trimmed.isEmpty) {
-                    return 'Delivery fee is required.';
+                    return l10n.feeRequired;
                   }
                   final parsed = double.tryParse(trimmed);
                   if (parsed == null || !parsed.isFinite || parsed <= 0) {
-                    return 'Enter a valid amount greater than 0.';
+                    return l10n.feePositiveError;
                   }
                   return null;
                 },
@@ -202,11 +204,11 @@ class _NewDeliverySheetState extends State<NewDeliverySheet> {
                 controller: _notesController,
                 textInputAction: TextInputAction.done,
                 maxLines: 2,
-                decoration: const InputDecoration(
-                  labelText: 'Delivery Notes (Optional)',
+                decoration: InputDecoration(
+                  labelText: l10n.deliveryNotesOptionalLabel,
                   hintText: 'e.g. Gate code, call on arrival, fragile item',
-                  prefixIcon: Icon(Icons.sticky_note_2_outlined),
-                  border: OutlineInputBorder(),
+                  prefixIcon: const Icon(Icons.sticky_note_2_outlined),
+                  border: const OutlineInputBorder(),
                 ),
               ),
               if (_submitError != null) ...[
@@ -234,7 +236,9 @@ class _NewDeliverySheetState extends State<NewDeliverySheet> {
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
                     : const Icon(Icons.add_box_outlined),
-                label: Text(_isSubmitting ? 'Creating...' : 'Create Delivery'),
+                label: Text(
+                  _isSubmitting ? l10n.creating : l10n.createDelivery,
+                ),
               ),
             ],
           ),

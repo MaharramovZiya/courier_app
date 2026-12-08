@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../l10n/app_localizations.dart';
 import '../models/delivery_order.dart';
 import '../providers/delivery_provider.dart';
+import '../providers/locale_provider.dart';
 import '../providers/theme_provider.dart';
 import '../widgets/delivery_card.dart';
 import '../widgets/delivery_filter_bar.dart';
@@ -39,7 +41,7 @@ class _HomeScreenState extends State<HomeScreen> {
     BuildContext context,
     DeliveryProvider provider,
   ) async {
-    final exportedLabel = await showModalBottomSheet<String?>(
+    final result = await showModalBottomSheet<SummarySheetResult?>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
@@ -47,16 +49,28 @@ class _HomeScreenState extends State<HomeScreen> {
       builder: (_) => SummaryReportSheet(summary: provider.summary),
     );
 
-    if (!context.mounted || exportedLabel == null) return;
+    if (!context.mounted || result == null) return;
 
+    final l10n = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
     messenger.hideCurrentSnackBar();
-    messenger.showSnackBar(
-      SnackBar(
-        content: Text('$exportedLabel copied to clipboard.'),
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
+
+    if (result.exportedLabel != null) {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(l10n.copiedToClipboard(result.exportedLabel!)),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    } else if (result.importedCount != null) {
+      _searchController.clear();
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(l10n.importedOrdersCount(result.importedCount!)),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
   }
 
   Future<void> _handleQuickAdvance(
@@ -70,14 +84,15 @@ class _HomeScreenState extends State<HomeScreen> {
     final updated = await provider.advanceOrderStatus(order.id);
     if (!context.mounted) return;
 
+    final l10n = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
     messenger.hideCurrentSnackBar();
     messenger.showSnackBar(
       SnackBar(
         content: Text(
           updated
-              ? 'Order ${order.trackingCode} moved to ${nextStatus.label}.'
-              : 'Could not update delivery status.',
+              ? l10n.orderMovedTo(order.trackingCode, nextStatus)
+              : l10n.statusUpdateFailed,
         ),
         behavior: SnackBarBehavior.floating,
       ),
@@ -95,11 +110,12 @@ class _HomeScreenState extends State<HomeScreen> {
 
     if (!context.mounted || created == null) return;
 
+    final l10n = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
     messenger.hideCurrentSnackBar();
     messenger.showSnackBar(
       SnackBar(
-        content: Text('Created delivery ${created.trackingCode}.'),
+        content: Text(l10n.createdDelivery(created.trackingCode)),
         behavior: SnackBarBehavior.floating,
       ),
     );
@@ -109,21 +125,20 @@ class _HomeScreenState extends State<HomeScreen> {
     BuildContext context,
     DeliveryProvider provider,
   ) async {
+    final l10n = AppLocalizations.of(context);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Reset Demo Data?'),
-        content: const Text(
-          'This will replace your locally saved deliveries with the original demo orders.',
-        ),
+        title: Text(l10n.resetDemoTitle),
+        content: Text(l10n.resetDemoBody),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Cancel'),
+            child: Text(l10n.cancel),
           ),
           FilledButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Reset'),
+            child: Text(l10n.reset),
           ),
         ],
       ),
@@ -139,9 +154,7 @@ class _HomeScreenState extends State<HomeScreen> {
     messenger.hideCurrentSnackBar();
     messenger.showSnackBar(
       SnackBar(
-        content: Text(
-          resetOk ? 'Demo deliveries restored.' : 'Failed to reset demo data.',
-        ),
+        content: Text(resetOk ? l10n.demoRestored : l10n.demoResetFailed),
         behavior: SnackBarBehavior.floating,
       ),
     );
@@ -151,13 +164,31 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     final provider = context.watch<DeliveryProvider>();
     final themeProvider = context.watch<ThemeProvider>();
+    final localeProvider = context.watch<LocaleProvider>();
+    final l10n = AppLocalizations.of(context);
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Courier Tracker'),
+        title: Text(l10n.appTitle),
         actions: [
+          Semantics(
+            button: true,
+            label: l10n.switchLanguageTooltip,
+            child: TextButton(
+              onPressed: () => localeProvider.toggleLocale(),
+              style: TextButton.styleFrom(
+                minimumSize: const Size(40, 40),
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+              ),
+              child: Text(
+                l10n.languageCodeLabel,
+                style: Theme.of(context).textTheme.labelLarge
+                    ?.copyWith(fontWeight: FontWeight.w700),
+              ),
+            ),
+          ),
           IconButton(
-            tooltip: 'Operational Summary',
+            tooltip: l10n.operationalSummary,
             onPressed: provider.viewState == DeliveryViewState.loaded
                 ? () => _openSummarySheet(context, provider)
                 : null,
@@ -169,14 +200,14 @@ class _HomeScreenState extends State<HomeScreen> {
             icon: Icon(themeProvider.themeModeIcon),
           ),
           IconButton(
-            tooltip: 'Refresh',
+            tooltip: l10n.refresh,
             onPressed: provider.viewState == DeliveryViewState.loading
                 ? null
                 : () => provider.loadOrders(),
             icon: const Icon(Icons.refresh_rounded),
           ),
           PopupMenuButton<_HomeMenuAction>(
-            tooltip: 'More options',
+            tooltip: l10n.moreOptions,
             onSelected: (action) {
               switch (action) {
                 case _HomeMenuAction.resetDemo:
@@ -185,17 +216,17 @@ class _HomeScreenState extends State<HomeScreen> {
                   provider.loadOrders(forceError: true);
               }
             },
-            itemBuilder: (context) => const [
+            itemBuilder: (context) => [
               PopupMenuItem<_HomeMenuAction>(
                 value: _HomeMenuAction.resetDemo,
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.restore_rounded, size: 18),
-                    SizedBox(width: 8),
+                    const Icon(Icons.restore_rounded, size: 18),
+                    const SizedBox(width: 8),
                     Flexible(
                       child: Text(
-                        'Reset Demo Data',
+                        l10n.resetDemoData,
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
@@ -207,11 +238,11 @@ class _HomeScreenState extends State<HomeScreen> {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.wifi_off_rounded, size: 18),
-                    SizedBox(width: 8),
+                    const Icon(Icons.wifi_off_rounded, size: 18),
+                    const SizedBox(width: 8),
                     Flexible(
                       child: Text(
-                        'Simulate Network Error',
+                        l10n.simulateNetworkError,
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
@@ -226,28 +257,32 @@ class _HomeScreenState extends State<HomeScreen> {
           ? FloatingActionButton.extended(
               onPressed: () => _openNewDeliverySheet(context),
               icon: const Icon(Icons.add_rounded),
-              label: const Text('New Delivery'),
+              label: Text(l10n.newDelivery),
             )
           : null,
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 800),
-            child: _buildBody(context, provider),
+            child: _buildBody(context, provider, l10n),
           ),
         ),
       ),
     );
   }
 
-  Widget _buildBody(BuildContext context, DeliveryProvider provider) {
+  Widget _buildBody(
+    BuildContext context,
+    DeliveryProvider provider,
+    AppLocalizations l10n,
+  ) {
     switch (provider.viewState) {
       case DeliveryViewState.initial:
       case DeliveryViewState.loading:
         return const LoadingView();
       case DeliveryViewState.error:
         return ErrorView(
-          message: provider.errorMessage ?? 'Unable to load deliveries.',
+          message: provider.errorMessage ?? l10n.somethingWentWrong,
           onRetry: () => provider.loadOrders(),
         );
       case DeliveryViewState.loaded:
@@ -292,13 +327,13 @@ class _HomeScreenState extends State<HomeScreen> {
                   hasScrollBody: false,
                   child: EmptyView(
                     title: provider.hasActiveFilters
-                        ? 'No matching deliveries'
-                        : 'No deliveries yet',
+                        ? l10n.noMatchingDeliveries
+                        : l10n.noDeliveriesYet,
                     subtitle: provider.hasActiveFilters
-                        ? 'Try adjusting your search query or status filter.'
-                        : 'Tap "New Delivery" below to create your first order.',
+                        ? l10n.adjustFiltersSubtitle
+                        : l10n.createFirstOrderSubtitle,
                     actionLabel: provider.hasActiveFilters
-                        ? 'Clear filters'
+                        ? l10n.clearFilters
                         : null,
                     onAction: provider.hasActiveFilters
                         ? () => _clearSearchAndFilters(provider)

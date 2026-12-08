@@ -316,4 +316,140 @@ void main() {
       expect(find.textContaining('Duplicated as TRK-'), findsOneWidget);
     },
   );
+
+  testWidgets('Switches locale between EN and AZ cleanly', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      CourierApp(service: CourierService(networkDelay: Duration.zero)),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Courier Tracker'), findsOneWidget);
+    expect(find.text('EN'), findsOneWidget);
+
+    await tester.tap(find.text('EN'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Kuryer İzləmə'), findsOneWidget);
+    expect(find.text('AZ'), findsOneWidget);
+    expect(find.text('Yeni Çatdırılma'), findsOneWidget);
+
+    await tester.tap(find.text('AZ'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Courier Tracker'), findsOneWidget);
+  });
+
+  testWidgets(
+    'End-to-end flow: create order -> advance to Delivered -> verify counters',
+    (WidgetTester tester) async {
+      await tester.pumpWidget(
+        CourierApp(service: CourierService(networkDelay: Duration.zero)),
+      );
+      await tester.pumpAndSettle();
+
+      // Initially 6 total, 2 delivered.
+      expect(find.text('6'), findsOneWidget);
+      expect(find.text('2'), findsOneWidget);
+
+      await tester.tap(find.text('New Delivery'));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Recipient Name'),
+        'Samir Huseynov',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Delivery Address'),
+        'Neftchilar Ave 77, Baku',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Delivery Fee (\$)'),
+        '12.00',
+      );
+      await tester.tap(find.text('Create Delivery'));
+      await tester.pumpAndSettle();
+
+      // Now 7 total.
+      expect(find.text('7'), findsOneWidget);
+
+      await tester.tap(find.text('Samir Huseynov'));
+      await tester.pumpAndSettle();
+
+      // Advance Pending -> Picked Up -> On the Way -> Delivered.
+      for (final label in [
+        'Mark as Picked Up',
+        'Start Delivery (On the Way)',
+        'Mark as Delivered',
+      ]) {
+        await tester.drag(find.byType(ListView), const Offset(0, -800));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(label));
+        await tester.pumpAndSettle();
+      }
+
+      expect(find.text('This delivery has been completed.'), findsOneWidget);
+
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+
+      // Now 7 total, 3 delivered.
+      expect(find.text('7'), findsOneWidget);
+      expect(find.text('3'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'JSON restore dialog rejects invalid JSON and restores valid JSON',
+    (WidgetTester tester) async {
+      await tester.pumpWidget(
+        CourierApp(service: CourierService(networkDelay: Duration.zero)),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byTooltip('Operational Summary'));
+      await tester.pumpAndSettle();
+
+      await tester.drag(
+        find.byType(SingleChildScrollView).last,
+        const Offset(0, -300),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Restore JSON'));
+      await tester.pumpAndSettle();
+
+      // Test malformed JSON shows inline error.
+      await tester.enterText(find.byType(TextField).last, '{invalid-json');
+      await tester.tap(find.widgetWithText(FilledButton, 'Restore'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Malformed JSON'), findsOneWidget);
+
+      // Paste valid single-order JSON backup.
+      const validBackup = '''
+    [
+      {
+        "id": "ord-restored-1",
+        "trackingCode": "TRK-7777",
+        "recipientName": "Restored Customer",
+        "address": "Baku Boulevard 1",
+        "status": "pending",
+        "estimatedTime": "25 mins",
+        "fee": 8.5
+      }
+    ]
+    ''';
+      await tester.enterText(find.byType(TextField).last, validBackup);
+      await tester.tap(find.widgetWithText(FilledButton, 'Restore'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('Restored 1 deliveries from JSON backup.'),
+        findsOneWidget,
+      );
+      expect(find.text('TRK-7777'), findsOneWidget);
+      expect(find.text('Restored Customer'), findsOneWidget);
+    },
+  );
 }

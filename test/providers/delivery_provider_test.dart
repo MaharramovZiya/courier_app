@@ -214,5 +214,78 @@ void main() {
         expect(provider.summary.totalFees, closeTo(35.50, 0.001));
       },
     );
+
+    test('exports and restores valid JSON backup and persists it', () async {
+      final provider = DeliveryProvider(service: createService());
+      await provider.loadOrders();
+
+      final backupJson = provider.exportBackupJson();
+      await provider.deleteOrder('ord-101');
+      expect(provider.totalCount, 5);
+
+      final restoredCount = await provider.importBackupJson(backupJson);
+      expect(restoredCount, 6);
+      expect(provider.totalCount, 6);
+      expect(provider.getOrderById('ord-101'), isNotNull);
+
+      final reloaded = DeliveryProvider(service: createService());
+      await reloaded.loadOrders();
+      expect(reloaded.totalCount, 6);
+    });
+
+    test(
+      'rejects malformed, invalid-schema, and duplicate-code JSON backups',
+      () async {
+        final provider = DeliveryProvider(service: createService());
+        await provider.loadOrders();
+
+        expect(await provider.importBackupJson('{bad json'), isNull);
+        expect(provider.errorMessage, contains('Malformed JSON'));
+
+        expect(await provider.importBackupJson('{"orders": []}'), isNull);
+        expect(provider.errorMessage, contains('no delivery orders'));
+
+        const invalidFeeJson = '''
+      [
+        {
+          "id": "ord-x",
+          "trackingCode": "TRK-9991",
+          "recipientName": "Test",
+          "address": "Baku",
+          "status": "pending",
+          "estimatedTime": "20 mins",
+          "fee": -5
+        }
+      ]
+      ''';
+        expect(await provider.importBackupJson(invalidFeeJson), isNull);
+        expect(provider.errorMessage, contains('Invalid fee'));
+
+        const duplicateCodeJson = '''
+      [
+        {
+          "id": "ord-1",
+          "trackingCode": "TRK-8888",
+          "recipientName": "A",
+          "address": "Addr 1",
+          "status": "pending",
+          "estimatedTime": "20 mins",
+          "fee": 5
+        },
+        {
+          "id": "ord-2",
+          "trackingCode": "TRK-8888",
+          "recipientName": "B",
+          "address": "Addr 2",
+          "status": "pending",
+          "estimatedTime": "20 mins",
+          "fee": 6
+        }
+      ]
+      ''';
+        expect(await provider.importBackupJson(duplicateCodeJson), isNull);
+        expect(provider.errorMessage, contains('Duplicate tracking code'));
+      },
+    );
   });
 }

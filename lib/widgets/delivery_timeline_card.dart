@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/app_localizations.dart';
 import '../models/delivery_order.dart';
 import 'status_badge.dart';
 
@@ -22,6 +23,7 @@ class DeliveryTimelineCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
+    final l10n = AppLocalizations.of(context);
     const steps = DeliveryStatus.values;
     final activeColor = deliveryStatusColor(order.status, scheme);
 
@@ -41,7 +43,7 @@ class DeliveryTimelineCard extends StatelessWidget {
               children: [
                 Expanded(
                   child: Text(
-                    'Current Status',
+                    l10n.currentStatus,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: textTheme.labelLarge?.copyWith(
@@ -97,7 +99,7 @@ class DeliveryTimelineCard extends StatelessWidget {
                       child: Padding(
                         padding: const EdgeInsets.only(top: 2),
                         child: Text(
-                          step.label,
+                          l10n.statusLabel(step),
                           style: textTheme.bodyMedium?.copyWith(
                             fontWeight: step == order.status
                                 ? FontWeight.w700
@@ -118,13 +120,14 @@ class DeliveryTimelineCard extends StatelessWidget {
               const Divider(),
               const SizedBox(height: 12),
               Text(
-                'Activity History',
+                l10n.activityHistory,
                 style: textTheme.titleSmall?.copyWith(
                   fontWeight: FontWeight.w700,
                 ),
               ),
               const SizedBox(height: 10),
               ...order.statusHistory.reversed.map((entry) {
+                final entryStatusLabel = l10n.statusLabel(entry.status);
                 return Padding(
                   padding: const EdgeInsets.only(bottom: 8),
                   child: Row(
@@ -142,8 +145,8 @@ class DeliveryTimelineCard extends StatelessWidget {
                           children: [
                             Text(
                               entry.note != null
-                                  ? '${entry.status.label} — ${entry.note}'
-                                  : entry.status.label,
+                                  ? '$entryStatusLabel — ${entry.note}'
+                                  : entryStatusLabel,
                               style: textTheme.bodySmall?.copyWith(
                                 fontWeight: FontWeight.w600,
                               ),

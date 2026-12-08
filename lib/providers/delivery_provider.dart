@@ -336,4 +336,29 @@ class DeliveryProvider extends ChangeNotifier {
       _safeNotifyListeners();
     }
   }
+
+  String exportBackupJson() => summary.toJsonString();
+
+  Future<int?> importBackupJson(String rawJson) async {
+    if (_isUpdating) return null;
+
+    _isUpdating = true;
+    _errorMessage = null;
+    _safeNotifyListeners();
+
+    try {
+      final restored = await _service.importOrdersFromJson(rawJson);
+      _orders = restored;
+      _selectedFilter = DeliveryFilter.all;
+      _searchQuery = '';
+      _viewState = DeliveryViewState.loaded;
+      return restored.length;
+    } catch (error) {
+      _errorMessage = error.toString();
+      return null;
+    } finally {
+      _isUpdating = false;
+      _safeNotifyListeners();
+    }
+  }
 }

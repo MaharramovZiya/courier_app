@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/app_localizations.dart';
 import '../models/delivery_order.dart';
 
 Color deliveryStatusColor(DeliveryStatus status, ColorScheme scheme) {
@@ -52,7 +53,7 @@ class StatusBadge extends StatelessWidget {
           const SizedBox(width: 5),
           Flexible(
             child: Text(
-              status.label,
+              AppLocalizations.of(context).statusLabel(status),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: Theme.of(context).textTheme.labelMedium

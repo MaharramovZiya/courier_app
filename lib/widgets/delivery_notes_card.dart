@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/app_localizations.dart';
+
 class DeliveryNotesCard extends StatelessWidget {
   const DeliveryNotesCard({
     super.key,
@@ -16,6 +18,7 @@ class DeliveryNotesCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
+    final l10n = AppLocalizations.of(context);
     final hasNotes = notes != null && notes!.trim().isNotEmpty;
 
     return Card(
@@ -43,7 +46,7 @@ class DeliveryNotesCard extends StatelessWidget {
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          'Delivery Notes',
+                          l10n.deliveryNotes,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: textTheme.titleMedium?.copyWith(
@@ -55,19 +58,23 @@ class DeliveryNotesCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 8),
-                TextButton.icon(
-                  onPressed: isUpdating ? null : onEditNotes,
-                  icon: Icon(
-                    hasNotes ? Icons.edit_outlined : Icons.add_rounded,
-                    size: 18,
+                Semantics(
+                  button: true,
+                  label: hasNotes ? l10n.edit : l10n.addNote,
+                  child: TextButton.icon(
+                    onPressed: isUpdating ? null : onEditNotes,
+                    icon: Icon(
+                      hasNotes ? Icons.edit_outlined : Icons.add_rounded,
+                      size: 18,
+                    ),
+                    label: Text(hasNotes ? l10n.edit : l10n.addNote),
                   ),
-                  label: Text(hasNotes ? 'Edit' : 'Add Note'),
                 ),
               ],
             ),
             const SizedBox(height: 8),
             Text(
-              hasNotes ? notes! : 'No special instructions yet (e.g., gate code, call on arrival).',
+              hasNotes ? notes! : l10n.noNotesPlaceholder,
               style: textTheme.bodyMedium?.copyWith(
                 color: hasNotes ? scheme.onSurface : scheme.onSurfaceVariant,
                 fontStyle: hasNotes ? FontStyle.normal : FontStyle.italic,

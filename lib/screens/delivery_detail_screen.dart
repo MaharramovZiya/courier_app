@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../l10n/app_localizations.dart';
 import '../models/delivery_order.dart';
 import '../providers/delivery_provider.dart';
 import '../widgets/delivery_notes_card.dart';
@@ -23,14 +24,15 @@ class DeliveryDetailScreen extends StatelessWidget {
     final updated = await provider.advanceOrderStatus(order.id);
     if (!context.mounted) return;
 
+    final l10n = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
     messenger.hideCurrentSnackBar();
     messenger.showSnackBar(
       SnackBar(
         content: Text(
           updated
-              ? 'Order ${order.trackingCode} updated to ${nextStatus.label}.'
-              : 'Could not update delivery status.',
+              ? l10n.orderUpdatedTo(order.trackingCode, nextStatus)
+              : l10n.statusUpdateFailed,
         ),
         behavior: SnackBarBehavior.floating,
       ),
@@ -52,13 +54,12 @@ class DeliveryDetailScreen extends StatelessWidget {
     final saved = await provider.updateOrderNotes(order.id, result);
     if (!context.mounted) return;
 
+    final l10n = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
     messenger.hideCurrentSnackBar();
     messenger.showSnackBar(
       SnackBar(
-        content: Text(
-          saved ? 'Delivery notes saved.' : 'Could not update delivery notes.',
-        ),
+        content: Text(saved ? l10n.notesSaved : l10n.notesSaveFailed),
         behavior: SnackBarBehavior.floating,
       ),
     );
@@ -72,14 +73,15 @@ class DeliveryDetailScreen extends StatelessWidget {
     final duplicated = await provider.duplicateOrder(order.id);
     if (!context.mounted) return;
 
+    final l10n = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
     messenger.hideCurrentSnackBar();
     messenger.showSnackBar(
       SnackBar(
         content: Text(
           duplicated != null
-              ? 'Duplicated as ${duplicated.trackingCode}.'
-              : 'Could not duplicate delivery order.',
+              ? l10n.duplicatedAs(duplicated.trackingCode)
+              : l10n.duplicateFailed,
         ),
         behavior: SnackBarBehavior.floating,
       ),
@@ -91,17 +93,18 @@ class DeliveryDetailScreen extends StatelessWidget {
     DeliveryProvider provider,
     DeliveryOrder order,
   ) async {
+    final l10n = AppLocalizations.of(context);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Delete Delivery?'),
+        title: Text(l10n.deleteDeliveryTitle),
         content: Text(
-          'Are you sure you want to remove ${order.trackingCode} for ${order.recipientName}?',
+          l10n.deleteDeliveryBody(order.trackingCode, order.recipientName),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Cancel'),
+            child: Text(l10n.cancel),
           ),
           FilledButton(
             style: FilledButton.styleFrom(
@@ -109,7 +112,7 @@ class DeliveryDetailScreen extends StatelessWidget {
               foregroundColor: Theme.of(dialogContext).colorScheme.onError,
             ),
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Delete'),
+            child: Text(l10n.delete),
           ),
         ],
       ),
@@ -126,15 +129,15 @@ class DeliveryDetailScreen extends StatelessWidget {
       messenger.hideCurrentSnackBar();
       messenger.showSnackBar(
         SnackBar(
-          content: Text('Deleted delivery ${order.trackingCode}.'),
+          content: Text(l10n.deletedDelivery(order.trackingCode)),
           behavior: SnackBarBehavior.floating,
         ),
       );
     } else {
       messenger.hideCurrentSnackBar();
       messenger.showSnackBar(
-        const SnackBar(
-          content: Text('Could not delete delivery order.'),
+        SnackBar(
+          content: Text(l10n.deleteFailed),
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -145,31 +148,32 @@ class DeliveryDetailScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final provider = context.watch<DeliveryProvider>();
     final order = provider.getOrderById(orderId);
+    final l10n = AppLocalizations.of(context);
 
     if (order == null) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Delivery Details')),
-        body: const Center(child: Text('Delivery order not found.')),
+        appBar: AppBar(title: Text(l10n.deliveryDetails)),
+        body: Center(child: Text(l10n.orderNotFound)),
       );
     }
 
     final scheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
-    final nextActionLabel = order.status.nextActionLabel;
+    final nextActionLabel = l10n.nextActionLabel(order.status);
 
     return Scaffold(
       appBar: AppBar(
         title: Text(order.trackingCode),
         actions: [
           IconButton(
-            tooltip: 'Duplicate delivery',
+            tooltip: l10n.duplicateDelivery,
             onPressed: provider.isUpdating
                 ? null
                 : () => _handleDuplicateOrder(context, provider, order),
             icon: const Icon(Icons.copy_all_rounded),
           ),
           IconButton(
-            tooltip: 'Delete delivery',
+            tooltip: l10n.deleteDelivery,
             onPressed: provider.isUpdating
                 ? null
                 : () => _confirmDeleteOrder(context, provider, order),
@@ -181,7 +185,7 @@ class DeliveryDetailScreen extends StatelessWidget {
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 720),
           child: ListView(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 88),
             children: [
               DeliveryTimelineCard(order: order),
               const SizedBox(height: 16),
@@ -206,7 +210,7 @@ class DeliveryDetailScreen extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Order Information',
+                        l10n.orderInformation,
                         style: textTheme.titleMedium?.copyWith(
                           fontWeight: FontWeight.w700,
                         ),
@@ -214,31 +218,31 @@ class DeliveryDetailScreen extends StatelessWidget {
                       const SizedBox(height: 14),
                       _DetailRow(
                         icon: Icons.qr_code_2_rounded,
-                        label: 'Tracking Code',
+                        label: l10n.trackingCode,
                         value: order.trackingCode,
                       ),
                       const SizedBox(height: 12),
                       _DetailRow(
                         icon: Icons.person_outline_rounded,
-                        label: 'Recipient',
+                        label: l10n.recipient,
                         value: order.recipientName,
                       ),
                       const SizedBox(height: 12),
                       _DetailRow(
                         icon: Icons.location_on_outlined,
-                        label: 'Delivery Address',
+                        label: l10n.deliveryAddress,
                         value: order.address,
                       ),
                       const SizedBox(height: 12),
                       _DetailRow(
                         icon: Icons.access_time_rounded,
-                        label: 'Estimated Time',
+                        label: l10n.estimatedTime,
                         value: order.estimatedTime,
                       ),
                       const SizedBox(height: 12),
                       _DetailRow(
                         icon: Icons.payments_outlined,
-                        label: 'Delivery Fee',
+                        label: l10n.deliveryFee,
                         value: '\$${order.fee.toStringAsFixed(2)}',
                       ),
                       const SizedBox(height: 12),
@@ -246,13 +250,13 @@ class DeliveryDetailScreen extends StatelessWidget {
                       const SizedBox(height: 12),
                       _DetailRow(
                         icon: Icons.event_note_outlined,
-                        label: 'Created At',
+                        label: l10n.createdAt,
                         value: formatOrderTimestamp(order.createdAt),
                       ),
                       const SizedBox(height: 12),
                       _DetailRow(
                         icon: Icons.update_rounded,
-                        label: 'Last Updated',
+                        label: l10n.lastUpdated,
                         value: formatOrderTimestamp(order.updatedAt),
                       ),
                     ],
@@ -261,25 +265,29 @@ class DeliveryDetailScreen extends StatelessWidget {
               ),
               const SizedBox(height: 24),
               if (nextActionLabel != null)
-                FilledButton.icon(
-                  onPressed: provider.isUpdating
-                      ? null
-                      : () => _handleAdvanceStatus(context, provider, order),
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size.fromHeight(52),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
+                Semantics(
+                  button: true,
+                  label: nextActionLabel,
+                  child: FilledButton.icon(
+                    onPressed: provider.isUpdating
+                        ? null
+                        : () => _handleAdvanceStatus(context, provider, order),
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size.fromHeight(52),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
                     ),
-                  ),
-                  icon: provider.isUpdating
-                      ? const SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Icon(Icons.arrow_forward_rounded),
-                  label: Text(
-                    provider.isUpdating ? 'Updating...' : nextActionLabel,
+                    icon: provider.isUpdating
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.arrow_forward_rounded),
+                    label: Text(
+                      provider.isUpdating ? l10n.updating : nextActionLabel,
+                    ),
                   ),
                 )
               else
@@ -305,7 +313,7 @@ class DeliveryDetailScreen extends StatelessWidget {
                       const SizedBox(width: 8),
                       Flexible(
                         child: Text(
-                          'This delivery has been completed.',
+                          l10n.deliveryCompleted,
                           style: textTheme.bodyMedium?.copyWith(
                             color: deliveryStatusColor(
                               DeliveryStatus.delivered,
@@ -352,25 +360,26 @@ class _EditNotesDialogState extends State<_EditNotesDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return AlertDialog(
-      title: const Text('Delivery Notes'),
+      title: Text(l10n.deliveryNotes),
       content: TextField(
         controller: _controller,
         maxLines: 3,
         autofocus: true,
-        decoration: const InputDecoration(
-          hintText: 'Gate code, call on arrival, fragile package...',
-          border: OutlineInputBorder(),
+        decoration: InputDecoration(
+          hintText: l10n.noNotesPlaceholder,
+          border: const OutlineInputBorder(),
         ),
       ),
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
+          child: Text(l10n.cancel),
         ),
         FilledButton(
           onPressed: () => Navigator.of(context).pop(_controller.text),
-          child: const Text('Save'),
+          child: Text(l10n.save),
         ),
       ],
     );
