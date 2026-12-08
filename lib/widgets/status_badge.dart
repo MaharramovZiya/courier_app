@@ -50,10 +50,14 @@ class StatusBadge extends StatelessWidget {
         children: [
           Icon(deliveryStatusIcon(status), size: 14, color: color),
           const SizedBox(width: 5),
-          Text(
-            status.label,
-            style: Theme.of(context).textTheme.labelMedium
-                ?.copyWith(color: color, fontWeight: FontWeight.w600),
+          Flexible(
+            child: Text(
+              status.label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.labelMedium
+                  ?.copyWith(color: color, fontWeight: FontWeight.w600),
+            ),
           ),
         ],
       ),

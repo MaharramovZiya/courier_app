@@ -274,14 +274,16 @@ class DeliveryDetailScreen extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: 8),
-                      Text(
-                        'This delivery has been completed.',
-                        style: textTheme.bodyMedium?.copyWith(
-                          color: deliveryStatusColor(
-                            DeliveryStatus.delivered,
-                            scheme,
+                      Flexible(
+                        child: Text(
+                          'This delivery has been completed.',
+                          style: textTheme.bodyMedium?.copyWith(
+                            color: deliveryStatusColor(
+                              DeliveryStatus.delivered,
+                              scheme,
+                            ),
+                            fontWeight: FontWeight.w600,
                           ),
-                          fontWeight: FontWeight.w600,
                         ),
                       ),
                     ],

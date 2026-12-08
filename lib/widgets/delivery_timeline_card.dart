@@ -38,14 +38,18 @@ class DeliveryTimelineCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  'Current Status',
-                  style: textTheme.labelLarge?.copyWith(
-                    color: scheme.onSurfaceVariant,
+                Expanded(
+                  child: Text(
+                    'Current Status',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: textTheme.labelLarge?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
                   ),
                 ),
+                const SizedBox(width: 8),
                 StatusBadge(status: order.status),
               ],
             ),
@@ -89,17 +93,19 @@ class DeliveryTimelineCard extends StatelessWidget {
                       ],
                     ),
                     const SizedBox(width: 12),
-                    Padding(
-                      padding: const EdgeInsets.only(top: 2),
-                      child: Text(
-                        step.label,
-                        style: textTheme.bodyMedium?.copyWith(
-                          fontWeight: step == order.status
-                              ? FontWeight.w700
-                              : FontWeight.w500,
-                          color: isCompleted
-                              ? scheme.onSurface
-                              : scheme.onSurfaceVariant,
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.only(top: 2),
+                        child: Text(
+                          step.label,
+                          style: textTheme.bodyMedium?.copyWith(
+                            fontWeight: step == order.status
+                                ? FontWeight.w700
+                                : FontWeight.w500,
+                            color: isCompleted
+                                ? scheme.onSurface
+                                : scheme.onSurfaceVariant,
+                          ),
                         ),
                       ),
                     ),

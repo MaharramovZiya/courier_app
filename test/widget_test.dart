@@ -207,4 +207,48 @@ void main() {
 
     expect(find.text('TRK-2605'), findsOneWidget);
   });
+
+  testWidgets(
+    'Renders without overflow on narrow 320px screen with 1.3x text',
+    (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(320, 640);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(
+            size: Size(320, 640),
+            textScaler: TextScaler.linear(1.3),
+          ),
+          child: CourierApp(
+            service: CourierService(networkDelay: Duration.zero),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+
+      // Open New Delivery sheet on narrow viewport.
+      await tester.tap(find.text('New Delivery'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      await tester.tap(find.byTooltip('Close'));
+      await tester.pumpAndSettle();
+
+      // Open a delivered order detail screen (includes completed banner).
+      await tester.tap(find.widgetWithText(ChoiceChip, 'Delivered'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('TRK-2604'));
+      await tester.tap(find.text('TRK-2604'));
+      await tester.pumpAndSettle();
+
+      final completedBanner = find.text('This delivery has been completed.');
+      await tester.scrollUntilVisible(completedBanner, 200);
+      expect(completedBanner, findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

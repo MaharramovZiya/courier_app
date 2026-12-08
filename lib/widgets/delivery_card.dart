@@ -92,24 +92,30 @@ class DeliveryCard extends StatelessWidget {
               const Divider(height: 1),
               const SizedBox(height: 10),
               Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Row(
-                    children: [
-                      Icon(
-                        Icons.access_time_rounded,
-                        size: 16,
-                        color: scheme.primary,
-                      ),
-                      const SizedBox(width: 5),
-                      Text(
-                        order.estimatedTime,
-                        style: textTheme.labelMedium?.copyWith(
-                          color: scheme.onSurfaceVariant,
+                  Expanded(
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.access_time_rounded,
+                          size: 16,
+                          color: scheme.primary,
                         ),
-                      ),
-                    ],
+                        const SizedBox(width: 5),
+                        Flexible(
+                          child: Text(
+                            order.estimatedTime,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: textTheme.labelMedium?.copyWith(
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
+                  const SizedBox(width: 8),
                   Text(
                     '\$${order.fee.toStringAsFixed(2)}',
                     style: textTheme.titleSmall?.copyWith(

@@ -53,11 +53,15 @@ class DeliveryFilterBar extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 12),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            Expanded(
-              child: Wrap(
+        SizedBox(
+          width: double.infinity,
+          child: Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Wrap(
                 spacing: 8,
                 runSpacing: 8,
                 children: DeliveryFilter.values.map((filter) {
@@ -68,71 +72,74 @@ class DeliveryFilterBar extends StatelessWidget {
                   );
                 }).toList(),
               ),
-            ),
-            const SizedBox(width: 8),
-            PopupMenuButton<DeliverySortOption>(
-              tooltip: 'Sort deliveries',
-              initialValue: sortOption,
-              onSelected: onSortSelected,
-              itemBuilder: (context) => DeliverySortOption.values
-                  .map(
-                    (option) => PopupMenuItem<DeliverySortOption>(
-                      value: option,
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            sortOption == option
-                                ? Icons.check_rounded
-                                : Icons.sort_rounded,
-                            size: 18,
-                            color: sortOption == option
-                                ? scheme.primary
-                                : scheme.onSurfaceVariant,
-                          ),
-                          const SizedBox(width: 8),
-                          Flexible(
-                            child: Text(
-                              option.label,
-                              overflow: TextOverflow.ellipsis,
+              PopupMenuButton<DeliverySortOption>(
+                tooltip: 'Sort deliveries',
+                initialValue: sortOption,
+                onSelected: onSortSelected,
+                itemBuilder: (context) => DeliverySortOption.values
+                    .map(
+                      (option) => PopupMenuItem<DeliverySortOption>(
+                        value: option,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              sortOption == option
+                                  ? Icons.check_rounded
+                                  : Icons.sort_rounded,
+                              size: 18,
+                              color: sortOption == option
+                                  ? scheme.primary
+                                  : scheme.onSurfaceVariant,
                             ),
-                          ),
-                        ],
+                            const SizedBox(width: 8),
+                            Flexible(
+                              child: Text(
+                                option.label,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
+                    )
+                    .toList(),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 8,
+                  ),
+                  decoration: BoxDecoration(
+                    color: scheme.surfaceContainerLow,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                      color: scheme.outlineVariant.withValues(alpha: 0.7),
                     ),
-                  )
-                  .toList(),
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 8,
-                ),
-                decoration: BoxDecoration(
-                  color: scheme.surfaceContainerLow,
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(
-                    color: scheme.outlineVariant.withValues(alpha: 0.7),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.swap_vert_rounded,
+                        size: 18,
+                        color: scheme.primary,
+                      ),
+                      const SizedBox(width: 4),
+                      Flexible(
+                        child: Text(
+                          sortOption.label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.labelMedium
+                              ?.copyWith(fontWeight: FontWeight.w600),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      Icons.swap_vert_rounded,
-                      size: 18,
-                      color: scheme.primary,
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      sortOption.label,
-                      style: Theme.of(context).textTheme.labelMedium
-                          ?.copyWith(fontWeight: FontWeight.w600),
-                    ),
-                  ],
-                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ],
     );
