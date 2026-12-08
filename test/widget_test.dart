@@ -124,4 +124,54 @@ void main() {
       expect(find.text('TRK-2601'), findsOneWidget);
     },
   );
+
+  testWidgets('New Delivery form validates empty fields and non-finite fee', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      CourierApp(service: CourierService(networkDelay: Duration.zero)),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('New Delivery'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Delivery Fee (\$)'),
+      'Infinity',
+    );
+    await tester.tap(find.text('Create Delivery'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Recipient name is required.'), findsOneWidget);
+    expect(find.text('Delivery address is required.'), findsOneWidget);
+    expect(find.text('Enter a valid amount greater than 0.'), findsOneWidget);
+  });
+
+  testWidgets('Reset Demo Data restores deleted orders after confirmation', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      CourierApp(service: CourierService(networkDelay: Duration.zero)),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('TRK-2601'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Delete delivery'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('TRK-2601'), findsNothing);
+
+    await tester.tap(find.byTooltip('More options'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Reset Demo Data'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Reset'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('TRK-2601'), findsOneWidget);
+  });
 }

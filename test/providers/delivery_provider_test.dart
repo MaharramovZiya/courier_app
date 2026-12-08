@@ -108,5 +108,38 @@ void main() {
       expect(provider.viewState, DeliveryViewState.loaded);
       expect(provider.totalCount, 6);
     });
+
+    test(
+      'switches Delivered filter to All when a new order is added',
+      () async {
+        final provider = DeliveryProvider(service: createService());
+        await provider.loadOrders();
+
+        provider.setFilter(DeliveryFilter.delivered);
+        final created = await provider.addOrder(
+          recipientName: 'Nihad Aliyev',
+          address: 'Narimanov Ave 5, Baku',
+          estimatedTime: '45 mins',
+          fee: 5.00,
+        );
+
+        expect(created, isNotNull);
+        expect(provider.selectedFilter, DeliveryFilter.all);
+        expect(
+          provider.filteredOrders.any((order) => order.id == created!.id),
+          isTrue,
+        );
+      },
+    );
+
+    test('service rejects invalid status regressions', () async {
+      final service = createService();
+      await service.fetchOrders();
+
+      await expectLater(
+        () => service.updateOrderStatus('ord-101', DeliveryStatus.pending),
+        throwsA(isA<CourierServiceException>()),
+      );
+    });
   });
 }

@@ -26,6 +26,7 @@ class _NewDeliverySheetState extends State<NewDeliverySheet> {
 
   String _selectedEta = _etaPresets[1];
   bool _isSubmitting = false;
+  String? _submitError;
 
   @override
   void dispose() {
@@ -39,7 +40,10 @@ class _NewDeliverySheetState extends State<NewDeliverySheet> {
     final form = _formKey.currentState;
     if (form == null || !form.validate() || _isSubmitting) return;
 
-    setState(() => _isSubmitting = true);
+    setState(() {
+      _isSubmitting = true;
+      _submitError = null;
+    });
 
     final fee = double.parse(_feeController.text.trim().replaceAll(',', '.'));
     final provider = context.read<DeliveryProvider>();
@@ -52,7 +56,15 @@ class _NewDeliverySheetState extends State<NewDeliverySheet> {
 
     if (!mounted) return;
 
-    setState(() => _isSubmitting = false);
+    if (created == null) {
+      setState(() {
+        _isSubmitting = false;
+        _submitError =
+            provider.errorMessage ?? 'Could not create delivery. Please retry.';
+      });
+      return;
+    }
+
     Navigator.of(context).pop(created);
   }
 
@@ -173,12 +185,21 @@ class _NewDeliverySheetState extends State<NewDeliverySheet> {
                     return 'Delivery fee is required.';
                   }
                   final parsed = double.tryParse(trimmed);
-                  if (parsed == null || parsed <= 0) {
+                  if (parsed == null || !parsed.isFinite || parsed <= 0) {
                     return 'Enter a valid amount greater than 0.';
                   }
                   return null;
                 },
               ),
+              if (_submitError != null) ...[
+                const SizedBox(height: 12),
+                Text(
+                  _submitError!,
+                  style: textTheme.bodySmall?.copyWith(
+                    color: Theme.of(context).colorScheme.error,
+                  ),
+                ),
+              ],
               const SizedBox(height: 20),
               FilledButton.icon(
                 onPressed: _isSubmitting ? null : _submit,

@@ -159,6 +159,9 @@ class DeliveryProvider extends ChangeNotifier {
         fee: fee,
       );
       _orders = [created, ..._orders];
+      if (_selectedFilter == DeliveryFilter.delivered) {
+        _selectedFilter = DeliveryFilter.all;
+      }
       _viewState = DeliveryViewState.loaded;
       return created;
     } catch (error) {
