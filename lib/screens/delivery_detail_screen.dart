@@ -3,22 +3,14 @@ import 'package:provider/provider.dart';
 
 import '../models/delivery_order.dart';
 import '../providers/delivery_provider.dart';
+import '../widgets/delivery_notes_card.dart';
+import '../widgets/delivery_timeline_card.dart';
 import '../widgets/status_badge.dart';
 
 class DeliveryDetailScreen extends StatelessWidget {
   const DeliveryDetailScreen({super.key, required this.orderId});
 
   final String orderId;
-
-  String _formatTimestamp(DateTime dateTime) {
-    final local = dateTime.toLocal();
-    final year = local.year.toString().padLeft(4, '0');
-    final month = local.month.toString().padLeft(2, '0');
-    final day = local.day.toString().padLeft(2, '0');
-    final hour = local.hour.toString().padLeft(2, '0');
-    final minute = local.minute.toString().padLeft(2, '0');
-    return '$year-$month-$day $hour:$minute';
-  }
 
   Future<void> _handleAdvanceStatus(
     BuildContext context,
@@ -39,6 +31,33 @@ class DeliveryDetailScreen extends StatelessWidget {
           updated
               ? 'Order ${order.trackingCode} updated to ${nextStatus.label}.'
               : 'Could not update delivery status.',
+        ),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+
+  Future<void> _editNotes(
+    BuildContext context,
+    DeliveryProvider provider,
+    DeliveryOrder order,
+  ) async {
+    final result = await showDialog<String?>(
+      context: context,
+      builder: (_) => _EditNotesDialog(initialNotes: order.notes ?? ''),
+    );
+
+    if (result == null || !context.mounted) return;
+
+    final saved = await provider.updateOrderNotes(order.id, result);
+    if (!context.mounted) return;
+
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          saved ? 'Delivery notes saved.' : 'Could not update delivery notes.',
         ),
         behavior: SnackBarBehavior.floating,
       ),
@@ -135,37 +154,12 @@ class DeliveryDetailScreen extends StatelessWidget {
           child: ListView(
             padding: const EdgeInsets.all(16),
             children: [
-              Card(
-                elevation: 0,
-                color: scheme.surfaceContainerLow,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
-                  side: BorderSide(
-                    color: scheme.outlineVariant.withValues(alpha: 0.6),
-                  ),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(
-                            'Current Status',
-                            style: textTheme.labelLarge?.copyWith(
-                              color: scheme.onSurfaceVariant,
-                            ),
-                          ),
-                          StatusBadge(status: order.status),
-                        ],
-                      ),
-                      const SizedBox(height: 16),
-                      _StatusTimeline(currentStatus: order.status),
-                    ],
-                  ),
-                ),
+              DeliveryTimelineCard(order: order),
+              const SizedBox(height: 16),
+              DeliveryNotesCard(
+                notes: order.notes,
+                isUpdating: provider.isUpdating,
+                onEditNotes: () => _editNotes(context, provider, order),
               ),
               const SizedBox(height: 16),
               Card(
@@ -224,13 +218,13 @@ class DeliveryDetailScreen extends StatelessWidget {
                       _DetailRow(
                         icon: Icons.event_note_outlined,
                         label: 'Created At',
-                        value: _formatTimestamp(order.createdAt),
+                        value: formatOrderTimestamp(order.createdAt),
                       ),
                       const SizedBox(height: 12),
                       _DetailRow(
                         icon: Icons.update_rounded,
                         label: 'Last Updated',
-                        value: _formatTimestamp(order.updatedAt),
+                        value: formatOrderTimestamp(order.updatedAt),
                       ),
                     ],
                   ),
@@ -301,74 +295,53 @@ class DeliveryDetailScreen extends StatelessWidget {
   }
 }
 
-class _StatusTimeline extends StatelessWidget {
-  const _StatusTimeline({required this.currentStatus});
+class _EditNotesDialog extends StatefulWidget {
+  const _EditNotesDialog({required this.initialNotes});
 
-  final DeliveryStatus currentStatus;
+  final String initialNotes;
+
+  @override
+  State<_EditNotesDialog> createState() => _EditNotesDialogState();
+}
+
+class _EditNotesDialogState extends State<_EditNotesDialog> {
+  late final TextEditingController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController(text: widget.initialNotes);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
-    const steps = DeliveryStatus.values;
-
-    return Column(
-      children: List.generate(steps.length, (index) {
-        final step = steps[index];
-        final isCompleted = index <= currentStatus.stepIndex;
-        final isLast = index == steps.length - 1;
-        final activeColor = deliveryStatusColor(currentStatus, scheme);
-
-        return Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Column(
-              children: [
-                Container(
-                  width: 24,
-                  height: 24,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: isCompleted
-                        ? activeColor
-                        : scheme.surfaceContainerHighest,
-                  ),
-                  child: Icon(
-                    isCompleted ? Icons.check_rounded : Icons.circle,
-                    size: isCompleted ? 14 : 8,
-                    color: isCompleted
-                        ? scheme.onPrimary
-                        : scheme.onSurfaceVariant,
-                  ),
-                ),
-                if (!isLast)
-                  Container(
-                    width: 2,
-                    height: 24,
-                    color: index < currentStatus.stepIndex
-                        ? activeColor
-                        : scheme.outlineVariant,
-                  ),
-              ],
-            ),
-            const SizedBox(width: 12),
-            Padding(
-              padding: const EdgeInsets.only(top: 2),
-              child: Text(
-                step.label,
-                style: textTheme.bodyMedium?.copyWith(
-                  fontWeight: step == currentStatus
-                      ? FontWeight.w700
-                      : FontWeight.w500,
-                  color: isCompleted
-                      ? scheme.onSurface
-                      : scheme.onSurfaceVariant,
-                ),
-              ),
-            ),
-          ],
-        );
-      }),
+    return AlertDialog(
+      title: const Text('Delivery Notes'),
+      content: TextField(
+        controller: _controller,
+        maxLines: 3,
+        autofocus: true,
+        decoration: const InputDecoration(
+          hintText: 'Gate code, call on arrival, fragile package...',
+          border: OutlineInputBorder(),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(context).pop(_controller.text),
+          child: const Text('Save'),
+        ),
+      ],
     );
   }
 }

@@ -3,11 +3,15 @@ import 'package:provider/provider.dart';
 
 import '../models/delivery_order.dart';
 import '../providers/delivery_provider.dart';
+import '../providers/theme_provider.dart';
 import '../widgets/delivery_card.dart';
+import '../widgets/delivery_filter_bar.dart';
 import '../widgets/new_delivery_sheet.dart';
 import '../widgets/state_views.dart';
 import '../widgets/summary_cards.dart';
 import 'delivery_detail_screen.dart';
+
+enum _HomeMenuAction { resetDemo, simulateError }
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -96,11 +100,17 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<DeliveryProvider>();
+    final themeProvider = context.watch<ThemeProvider>();
 
     return Scaffold(
       appBar: AppBar(
         title: const Text('Courier Tracker'),
         actions: [
+          IconButton(
+            tooltip: '${themeProvider.themeModeLabel} (tap to switch)',
+            onPressed: () => themeProvider.cycleThemeMode(),
+            icon: Icon(themeProvider.themeModeIcon),
+          ),
           IconButton(
             tooltip: 'Refresh',
             onPressed: provider.viewState == DeliveryViewState.loading
@@ -108,18 +118,19 @@ class _HomeScreenState extends State<HomeScreen> {
                 : () => provider.loadOrders(),
             icon: const Icon(Icons.refresh_rounded),
           ),
-          PopupMenuButton<String>(
+          PopupMenuButton<_HomeMenuAction>(
             tooltip: 'More options',
-            onSelected: (value) {
-              if (value == 'reset_demo') {
-                _confirmResetDemoData(context, provider);
-              } else if (value == 'simulate_error') {
-                provider.loadOrders(forceError: true);
+            onSelected: (action) {
+              switch (action) {
+                case _HomeMenuAction.resetDemo:
+                  _confirmResetDemoData(context, provider);
+                case _HomeMenuAction.simulateError:
+                  provider.loadOrders(forceError: true);
               }
             },
             itemBuilder: (context) => const [
-              PopupMenuItem<String>(
-                value: 'reset_demo',
+              PopupMenuItem<_HomeMenuAction>(
+                value: _HomeMenuAction.resetDemo,
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -134,8 +145,8 @@ class _HomeScreenState extends State<HomeScreen> {
                   ],
                 ),
               ),
-              PopupMenuItem<String>(
-                value: 'simulate_error',
+              PopupMenuItem<_HomeMenuAction>(
+                value: _HomeMenuAction.simulateError,
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -202,42 +213,18 @@ class _HomeScreenState extends State<HomeScreen> {
                         deliveredCount: provider.deliveredCount,
                       ),
                       const SizedBox(height: 16),
-                      TextField(
-                        controller: _searchController,
-                        onChanged: provider.setSearchQuery,
-                        textInputAction: TextInputAction.search,
-                        decoration: InputDecoration(
-                          hintText: 'Search by tracking code or recipient...',
-                          prefixIcon: const Icon(Icons.search_rounded),
-                          suffixIcon: provider.searchQuery.isNotEmpty
-                              ? IconButton(
-                                  tooltip: 'Clear search',
-                                  onPressed: () {
-                                    _searchController.clear();
-                                    provider.setSearchQuery('');
-                                  },
-                                  icon: const Icon(Icons.close_rounded),
-                                )
-                              : null,
-                          filled: true,
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(14),
-                            borderSide: BorderSide.none,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: DeliveryFilter.values.map((filter) {
-                          final selected = provider.selectedFilter == filter;
-                          return ChoiceChip(
-                            label: Text(filter.label),
-                            selected: selected,
-                            onSelected: (_) => provider.setFilter(filter),
-                          );
-                        }).toList(),
+                      DeliveryFilterBar(
+                        searchController: _searchController,
+                        searchQuery: provider.searchQuery,
+                        selectedFilter: provider.selectedFilter,
+                        sortOption: provider.sortOption,
+                        onSearchChanged: provider.setSearchQuery,
+                        onClearSearch: () {
+                          _searchController.clear();
+                          provider.setSearchQuery('');
+                        },
+                        onFilterSelected: provider.setFilter,
+                        onSortSelected: provider.setSortOption,
                       ),
                     ],
                   ),

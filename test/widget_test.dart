@@ -18,8 +18,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Courier Tracker'), findsOneWidget);
-    expect(find.text('TRK-2601'), findsOneWidget);
-    expect(find.text('Aysel Mammadova'), findsOneWidget);
+    expect(find.text('TRK-2605'), findsOneWidget);
 
     await tester.tap(find.widgetWithText(ChoiceChip, 'Delivered'));
     await tester.pumpAndSettle();
@@ -42,7 +41,7 @@ void main() {
     expect(find.text('Start Delivery (On the Way)'), findsOneWidget);
   });
 
-  testWidgets('Creates a new delivery via bottom sheet and deletes it', (
+  testWidgets('Creates a delivery with notes, edits notes, and deletes it', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(
@@ -65,6 +64,10 @@ void main() {
       find.widgetWithText(TextFormField, 'Delivery Fee (\$)'),
       '9.50',
     );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Delivery Notes (Optional)'),
+      'Call at lobby',
+    );
 
     await tester.tap(find.text('Create Delivery'));
     await tester.pumpAndSettle();
@@ -74,12 +77,42 @@ void main() {
     await tester.tap(find.text('Orkhan Veliyev'));
     await tester.pumpAndSettle();
 
+    expect(find.text('Call at lobby'), findsOneWidget);
+
+    await tester.tap(find.text('Edit'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).last, 'Gate code 9090');
+    await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Gate code 9090'), findsOneWidget);
+
     await tester.tap(find.byTooltip('Delete delivery'));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
     await tester.pumpAndSettle();
 
     expect(find.text('Orkhan Veliyev'), findsNothing);
+  });
+
+  testWidgets('Toggles theme mode and changes sort order', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      CourierApp(service: CourierService(networkDelay: Duration.zero)),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('System Theme (tap to switch)'));
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Light Theme (tap to switch)'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Sort deliveries'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Highest Fee'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Highest Fee'), findsOneWidget);
   });
 
   testWidgets('Search shows empty state and clears filters cleanly', (
@@ -99,7 +132,7 @@ void main() {
     await tester.tap(find.text('Clear filters'));
     await tester.pumpAndSettle();
 
-    expect(find.text('TRK-2601'), findsOneWidget);
+    expect(find.text('TRK-2605'), findsOneWidget);
   });
 
   testWidgets(
@@ -121,7 +154,7 @@ void main() {
       await tester.tap(find.text('Retry'));
       await tester.pumpAndSettle();
 
-      expect(find.text('TRK-2601'), findsOneWidget);
+      expect(find.text('TRK-2605'), findsOneWidget);
     },
   );
 
@@ -156,14 +189,14 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('TRK-2601'));
+    await tester.tap(find.text('TRK-2605'));
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Delete delivery'));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
     await tester.pumpAndSettle();
 
-    expect(find.text('TRK-2601'), findsNothing);
+    expect(find.text('TRK-2605'), findsNothing);
 
     await tester.tap(find.byTooltip('More options'));
     await tester.pumpAndSettle();
@@ -172,6 +205,6 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'Reset'));
     await tester.pumpAndSettle();
 
-    expect(find.text('TRK-2601'), findsOneWidget);
+    expect(find.text('TRK-2605'), findsOneWidget);
   });
 }

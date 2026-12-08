@@ -23,6 +23,7 @@ class _NewDeliverySheetState extends State<NewDeliverySheet> {
   final TextEditingController _recipientController = TextEditingController();
   final TextEditingController _addressController = TextEditingController();
   final TextEditingController _feeController = TextEditingController();
+  final TextEditingController _notesController = TextEditingController();
 
   String _selectedEta = _etaPresets[1];
   bool _isSubmitting = false;
@@ -33,6 +34,7 @@ class _NewDeliverySheetState extends State<NewDeliverySheet> {
     _recipientController.dispose();
     _addressController.dispose();
     _feeController.dispose();
+    _notesController.dispose();
     super.dispose();
   }
 
@@ -52,6 +54,7 @@ class _NewDeliverySheetState extends State<NewDeliverySheet> {
       address: _addressController.text.trim(),
       estimatedTime: _selectedEta,
       fee: fee,
+      notes: _notesController.text.trim(),
     );
 
     if (!mounted) return;
@@ -190,6 +193,18 @@ class _NewDeliverySheetState extends State<NewDeliverySheet> {
                   }
                   return null;
                 },
+              ),
+              const SizedBox(height: 14),
+              TextFormField(
+                controller: _notesController,
+                textInputAction: TextInputAction.done,
+                maxLines: 2,
+                decoration: const InputDecoration(
+                  labelText: 'Delivery Notes (Optional)',
+                  hintText: 'e.g. Gate code, call on arrival, fragile item',
+                  prefixIcon: Icon(Icons.sticky_note_2_outlined),
+                  border: OutlineInputBorder(),
+                ),
               ),
               if (_submitError != null) ...[
                 const SizedBox(height: 12),

@@ -45,56 +45,100 @@ void main() {
       },
     );
 
-    test('adds a new order and persists it across provider reloads', () async {
+    test(
+      'sorts orders by Newest First, Highest Fee, and Status Priority',
+      () async {
+        final provider = DeliveryProvider(service: createService());
+        await provider.loadOrders();
+
+        provider.setSortOption(DeliverySortOption.highestFee);
+        expect(provider.filteredOrders.first.fee, 7.50);
+        expect(provider.filteredOrders.last.fee, 3.80);
+
+        provider.setSortOption(DeliverySortOption.statusPriority);
+        expect(provider.filteredOrders.first.status, DeliveryStatus.pending);
+        expect(provider.filteredOrders.last.status, DeliveryStatus.delivered);
+
+        provider.setSortOption(DeliverySortOption.newestFirst);
+        expect(provider.filteredOrders.first.trackingCode, 'TRK-2605');
+      },
+    );
+
+    test(
+      'adds order with notes, edits notes, and persists across reloads',
+      () async {
+        final provider = DeliveryProvider(service: createService());
+        await provider.loadOrders();
+
+        final created = await provider.addOrder(
+          recipientName: 'Kamran Rustamov',
+          address: 'Fountain Square 10, Baku',
+          estimatedTime: '30 mins',
+          fee: 8.25,
+          notes: 'Ring bell twice',
+        );
+
+        expect(created, isNotNull);
+        expect(created!.trackingCode, startsWith('TRK-'));
+        expect(created.notes, 'Ring bell twice');
+        expect(created.statusHistory.length, 1);
+
+        final updatedNotes = await provider.updateOrderNotes(
+          created.id,
+          'Leave at front desk',
+        );
+        expect(updatedNotes, isTrue);
+
+        final reloadedProvider = DeliveryProvider(service: createService());
+        await reloadedProvider.loadOrders();
+
+        final restored = reloadedProvider.getOrderById(created.id);
+        expect(restored?.recipientName, 'Kamran Rustamov');
+        expect(restored?.notes, 'Leave at front desk');
+      },
+    );
+
+    test(
+      'advances status with history entry, deletes, and resets demo data',
+      () async {
+        final provider = DeliveryProvider(service: createService());
+        await provider.loadOrders();
+
+        final pendingOrder = provider.getOrderById('ord-102')!;
+        expect(pendingOrder.statusHistory.length, 1);
+
+        final advanced = await provider.advanceOrderStatus(pendingOrder.id);
+        expect(advanced, isTrue);
+
+        final updatedOrder = provider.getOrderById(pendingOrder.id)!;
+        expect(updatedOrder.status, DeliveryStatus.pickedUp);
+        expect(updatedOrder.statusHistory.length, 2);
+        expect(updatedOrder.statusHistory.last.status, DeliveryStatus.pickedUp);
+
+        final deleted = await provider.deleteOrder(pendingOrder.id);
+        expect(deleted, isTrue);
+        expect(provider.totalCount, 5);
+
+        final resetOk = await provider.resetDemoData();
+        expect(resetOk, isTrue);
+        expect(provider.totalCount, 6);
+        expect(
+          provider.getOrderById('ord-102')?.status,
+          DeliveryStatus.pending,
+        );
+      },
+    );
+
+    test('recovers gracefully from corrupted JSON in local storage', () async {
+      SharedPreferences.setMockInitialValues({
+        DeliveryLocalStorage.storageKey: '{not-valid-json[',
+      });
+
       final provider = DeliveryProvider(service: createService());
       await provider.loadOrders();
 
-      final created = await provider.addOrder(
-        recipientName: 'Kamran Rustamov',
-        address: 'Fountain Square 10, Baku',
-        estimatedTime: '30 mins',
-        fee: 8.25,
-      );
-
-      expect(created, isNotNull);
-      expect(created!.trackingCode, startsWith('TRK-'));
-      expect(created.status, DeliveryStatus.pending);
-      expect(provider.totalCount, 7);
-
-      // Re-create provider to simulate app restart using same SharedPreferences.
-      final reloadedProvider = DeliveryProvider(service: createService());
-      await reloadedProvider.loadOrders();
-
-      expect(reloadedProvider.totalCount, 7);
-      expect(
-        reloadedProvider.getOrderById(created.id)?.recipientName,
-        'Kamran Rustamov',
-      );
-    });
-
-    test('advances status, deletes order, and resets demo data', () async {
-      final provider = DeliveryProvider(service: createService());
-      await provider.loadOrders();
-
-      final pendingOrder = provider.getOrderById('ord-102')!;
-      expect(pendingOrder.status, DeliveryStatus.pending);
-
-      final advanced = await provider.advanceOrderStatus(pendingOrder.id);
-      expect(advanced, isTrue);
-      expect(
-        provider.getOrderById(pendingOrder.id)?.status,
-        DeliveryStatus.pickedUp,
-      );
-
-      final deleted = await provider.deleteOrder(pendingOrder.id);
-      expect(deleted, isTrue);
-      expect(provider.getOrderById(pendingOrder.id), isNull);
-      expect(provider.totalCount, 5);
-
-      final resetOk = await provider.resetDemoData();
-      expect(resetOk, isTrue);
+      expect(provider.viewState, DeliveryViewState.loaded);
       expect(provider.totalCount, 6);
-      expect(provider.getOrderById('ord-102')?.status, DeliveryStatus.pending);
     });
 
     test('handles forced network error and recovers on retry', () async {

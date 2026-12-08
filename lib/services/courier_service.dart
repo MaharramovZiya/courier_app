@@ -20,17 +20,18 @@ class DeliveryLocalStorage {
   DeliveryLocalStorage({Future<SharedPreferences>? preferences})
     : _preferencesFuture = preferences ?? SharedPreferences.getInstance();
 
-  static const String _storageKey = 'courier_app_delivery_orders_v1';
+  static const String storageKey = 'courier_app_delivery_orders_v1';
 
   final Future<SharedPreferences> _preferencesFuture;
 
   Future<List<DeliveryOrder>?> loadOrders() async {
     final prefs = await _preferencesFuture;
-    final raw = prefs.getString(_storageKey);
+    final raw = prefs.getString(storageKey);
     if (raw == null || raw.isEmpty) return null;
 
     try {
-      final decoded = jsonDecode(raw) as List<dynamic>;
+      final decoded = jsonDecode(raw);
+      if (decoded is! List) return null;
       return decoded
           .map(
             (item) =>
@@ -45,12 +46,12 @@ class DeliveryLocalStorage {
   Future<void> saveOrders(List<DeliveryOrder> orders) async {
     final prefs = await _preferencesFuture;
     final encoded = jsonEncode(orders.map((order) => order.toJson()).toList());
-    await prefs.setString(_storageKey, encoded);
+    await prefs.setString(storageKey, encoded);
   }
 
   Future<void> clear() async {
     final prefs = await _preferencesFuture;
-    await prefs.remove(_storageKey);
+    await prefs.remove(storageKey);
   }
 }
 
@@ -80,6 +81,22 @@ class CourierService {
         fee: 4.50,
         createdAt: now.subtract(const Duration(hours: 2)),
         updatedAt: now.subtract(const Duration(minutes: 20)),
+        notes: 'Call on arrival; gate code #4421.',
+        statusHistory: [
+          DeliveryHistoryEntry(
+            status: DeliveryStatus.pending,
+            timestamp: now.subtract(const Duration(hours: 2)),
+            note: 'Order created',
+          ),
+          DeliveryHistoryEntry(
+            status: DeliveryStatus.pickedUp,
+            timestamp: now.subtract(const Duration(hours: 1, minutes: 10)),
+          ),
+          DeliveryHistoryEntry(
+            status: DeliveryStatus.onTheWay,
+            timestamp: now.subtract(const Duration(minutes: 20)),
+          ),
+        ],
       ),
       DeliveryOrder(
         id: 'ord-102',
@@ -91,6 +108,14 @@ class CourierService {
         fee: 6.00,
         createdAt: now.subtract(const Duration(minutes: 45)),
         updatedAt: now.subtract(const Duration(minutes: 45)),
+        notes: 'Leave with reception if recipient is in a meeting.',
+        statusHistory: [
+          DeliveryHistoryEntry(
+            status: DeliveryStatus.pending,
+            timestamp: now.subtract(const Duration(minutes: 45)),
+            note: 'Order created',
+          ),
+        ],
       ),
       DeliveryOrder(
         id: 'ord-103',
@@ -102,6 +127,18 @@ class CourierService {
         fee: 5.20,
         createdAt: now.subtract(const Duration(hours: 1, minutes: 30)),
         updatedAt: now.subtract(const Duration(minutes: 35)),
+        notes: 'Fragile package — handle with care.',
+        statusHistory: [
+          DeliveryHistoryEntry(
+            status: DeliveryStatus.pending,
+            timestamp: now.subtract(const Duration(hours: 1, minutes: 30)),
+            note: 'Order created',
+          ),
+          DeliveryHistoryEntry(
+            status: DeliveryStatus.pickedUp,
+            timestamp: now.subtract(const Duration(minutes: 35)),
+          ),
+        ],
       ),
       DeliveryOrder(
         id: 'ord-104',
@@ -113,6 +150,26 @@ class CourierService {
         fee: 3.80,
         createdAt: now.subtract(const Duration(hours: 5)),
         updatedAt: now.subtract(const Duration(hours: 3)),
+        statusHistory: [
+          DeliveryHistoryEntry(
+            status: DeliveryStatus.pending,
+            timestamp: now.subtract(const Duration(hours: 5)),
+            note: 'Order created',
+          ),
+          DeliveryHistoryEntry(
+            status: DeliveryStatus.pickedUp,
+            timestamp: now.subtract(const Duration(hours: 4, minutes: 15)),
+          ),
+          DeliveryHistoryEntry(
+            status: DeliveryStatus.onTheWay,
+            timestamp: now.subtract(const Duration(hours: 3, minutes: 30)),
+          ),
+          DeliveryHistoryEntry(
+            status: DeliveryStatus.delivered,
+            timestamp: now.subtract(const Duration(hours: 3)),
+            note: 'Handed directly to recipient',
+          ),
+        ],
       ),
       DeliveryOrder(
         id: 'ord-105',
@@ -124,6 +181,13 @@ class CourierService {
         fee: 7.50,
         createdAt: now.subtract(const Duration(minutes: 25)),
         updatedAt: now.subtract(const Duration(minutes: 25)),
+        statusHistory: [
+          DeliveryHistoryEntry(
+            status: DeliveryStatus.pending,
+            timestamp: now.subtract(const Duration(minutes: 25)),
+            note: 'Order created',
+          ),
+        ],
       ),
       DeliveryOrder(
         id: 'ord-106',
@@ -135,6 +199,25 @@ class CourierService {
         fee: 4.00,
         createdAt: now.subtract(const Duration(hours: 6)),
         updatedAt: now.subtract(const Duration(hours: 4)),
+        statusHistory: [
+          DeliveryHistoryEntry(
+            status: DeliveryStatus.pending,
+            timestamp: now.subtract(const Duration(hours: 6)),
+            note: 'Order created',
+          ),
+          DeliveryHistoryEntry(
+            status: DeliveryStatus.pickedUp,
+            timestamp: now.subtract(const Duration(hours: 5, minutes: 10)),
+          ),
+          DeliveryHistoryEntry(
+            status: DeliveryStatus.onTheWay,
+            timestamp: now.subtract(const Duration(hours: 4, minutes: 30)),
+          ),
+          DeliveryHistoryEntry(
+            status: DeliveryStatus.delivered,
+            timestamp: now.subtract(const Duration(hours: 4)),
+          ),
+        ],
       ),
     ];
   }
@@ -159,12 +242,14 @@ class CourierService {
     final existingCodes = existingOrders
         .map((order) => order.trackingCode)
         .toSet();
-    String candidate;
-    do {
+    for (var attempt = 0; attempt < 50; attempt++) {
       final number = 1000 + _random.nextInt(9000);
-      candidate = 'TRK-$number';
-    } while (existingCodes.contains(candidate));
-    return candidate;
+      final candidate = 'TRK-$number';
+      if (!existingCodes.contains(candidate)) {
+        return candidate;
+      }
+    }
+    return 'TRK-${DateTime.now().millisecondsSinceEpoch % 100000}';
   }
 
   Future<List<DeliveryOrder>> fetchOrders({bool forceError = false}) async {
@@ -185,11 +270,14 @@ class CourierService {
     required String address,
     required String estimatedTime,
     required double fee,
+    String? notes,
   }) async {
     await _simulateLatency(2);
 
     final orders = await _getOrSeedOrders();
     final now = DateTime.now();
+    final trimmedNotes = notes?.trim();
+
     final newOrder = DeliveryOrder(
       id: 'ord-${now.microsecondsSinceEpoch}',
       trackingCode: _generateUniqueTrackingCode(orders),
@@ -200,6 +288,16 @@ class CourierService {
       fee: fee,
       createdAt: now,
       updatedAt: now,
+      notes: (trimmedNotes == null || trimmedNotes.isEmpty)
+          ? null
+          : trimmedNotes,
+      statusHistory: [
+        DeliveryHistoryEntry(
+          status: DeliveryStatus.pending,
+          timestamp: now,
+          note: 'Order created',
+        ),
+      ],
     );
 
     final updatedList = [newOrder, ...orders];
@@ -226,11 +324,41 @@ class CourierService {
       );
     }
 
+    final now = DateTime.now();
+    final updatedHistory = [
+      ...current.statusHistory,
+      DeliveryHistoryEntry(status: newStatus, timestamp: now),
+    ];
+
     final updated = current.copyWith(
       status: newStatus,
       estimatedTime: newStatus == DeliveryStatus.delivered
           ? 'Delivered'
           : current.estimatedTime,
+      updatedAt: now,
+      statusHistory: List<DeliveryHistoryEntry>.unmodifiable(updatedHistory),
+    );
+
+    final updatedList = List<DeliveryOrder>.of(orders);
+    updatedList[index] = updated;
+    await _localStorage.saveOrders(updatedList);
+    return updated;
+  }
+
+  Future<DeliveryOrder> updateOrderNotes(String orderId, String? notes) async {
+    await _simulateLatency(3);
+
+    final orders = await _getOrSeedOrders();
+    final index = orders.indexWhere((order) => order.id == orderId);
+    if (index == -1) {
+      throw const CourierServiceException('Delivery order not found.');
+    }
+
+    final trimmed = notes?.trim();
+    final clearNotes = trimmed == null || trimmed.isEmpty;
+    final updated = orders[index].copyWith(
+      notes: clearNotes ? null : trimmed,
+      clearNotes: clearNotes,
       updatedAt: DateTime.now(),
     );
 

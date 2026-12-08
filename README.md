@@ -1,40 +1,45 @@
 # Courier App (`courier_app`)
 
-A clean, modular, offline-capable Flutter portfolio application for courier delivery tracking and order management. Built with **Material 3**, **Provider** (`ChangeNotifier`), and **SharedPreferences**—no paid APIs or external backend required.
+A clean, modular, offline-capable Flutter portfolio application for courier delivery tracking and order management. Built with **Material 3**, **Provider** (`ChangeNotifier`), and **SharedPreferences**, with automated unit/widget tests and **GitHub Actions CI**.
 
-## Features
+## Overview & Features
 
-- **Offline Local Persistence:** All deliveries, newly created orders, status updates, and deletions are persisted locally via `shared_preferences` (JSON-encoded) and survive app restarts.
-- **Create & Delete Deliveries:** Add new deliveries through a validated Material 3 bottom sheet (recipient, address, ETA preset, fee `> 0`, auto-generated unique `TRK-XXXX` code) and delete orders with confirmation dialogs and `SnackBar` feedback.
-- **Reset Demo Data:** Safely restore the initial mock dataset anytime from the AppBar menu with confirmation.
-- **Summary Dashboard & Live Filters:** Real-time counters for **Total**, **Active**, and **Delivered** orders, search by tracking code or recipient name, and status filter chips (`All`, `Active`, `Delivered`).
-- **Safe Status Progression & Timestamps:** Step-by-step delivery workflow (`Pending` → `Picked Up` → `On the Way` → `Delivered`) that prevents invalid regressions and records `createdAt` / `updatedAt` timestamps.
-- **Complete UI States:** Dedicated **Loading**, **Empty** (with **Clear filters** action), and **Error** views (with pull-to-refresh and a *"Simulate Network Error"* menu option).
-- **Responsive Material 3 UI:** Adapts cleanly across mobile, tablet, and desktop layouts with light and dark theme support.
+- **Offline Local Persistence:** Deliveries, newly created orders, status transitions, delivery notes, and theme preferences are persisted locally via `shared_preferences` (JSON-encoded) with graceful fallback if corrupted storage is encountered.
+- **Create, Edit Notes & Delete Orders:**
+  - Validated Material 3 bottom sheet for creating deliveries (recipient, address, ETA preset, fee `> 0`, optional delivery notes, auto-generated unique `TRK-XXXX` code).
+  - Add or edit special delivery instructions (e.g., gate code, call on arrival, fragile item) directly on the detail screen.
+  - Confirmation-guarded deletion and **Reset Demo Data** with `SnackBar` feedback.
+- **Status Progression & Activity History:** Step-by-step workflow (`Pending` → `Picked Up` → `On the Way` → `Delivered`) that blocks invalid status regressions and records a timestamped activity log (`statusHistory`, `createdAt`, `updatedAt`).
+- **Operational Dashboard, Filtering & Sorting:** Live counters (**Total**, **Active**, **Delivered**), instant search by tracking code or recipient, status filter chips (`All`, `Active`, `Delivered`), and sorting (**Newest First**, **Highest Fee**, **Status Priority**).
+- **Persisted Theme Mode:** One-tap toggle between **System**, **Light**, and **Dark** Material 3 themes.
+- **Complete UI States:** Dedicated **Loading**, **Empty** (with **Clear filters**), and **Error** views (with pull-to-refresh and a *"Simulate Network Error"* menu option).
 
-## Architecture
+## Architecture & Folder Structure
 
-- **Models (`lib/models/`)**: Immutable `DeliveryOrder` and `DeliveryStatus` with JSON serialization, transition guards, and timestamps.
-- **Services (`lib/services/`)**: `DeliveryLocalStorage` (SharedPreferences JSON layer) cleanly separated from `CourierService` (demo seed data, tracking code generation, validation, and simulated latency).
-- **Providers (`lib/providers/`)**: `DeliveryProvider` (`ChangeNotifier`) managing view state (`initial`, `loading`, `loaded`, `error`), search/filter logic, CRUD operations, and dispose safety.
-- **Screens & Widgets (`lib/screens/`, `lib/widgets/`)**: Declarative UI components with `context.mounted` guards after async operations.
-
-## Folder Structure
+The app uses a clean, pragmatic separation between models, local persistence/service logic, state providers, and thin UI widgets:
 
 ```text
+.github/
+└── workflows/
+    └── flutter_ci.yml          # CI: pub get, dart format, flutter analyze, flutter test
+
 lib/
-├── main.dart
+├── main.dart                   # MultiProvider + MaterialApp (light/dark/system themes)
 ├── models/
-│   └── delivery_order.dart
+│   └── delivery_order.dart     # DeliveryOrder, DeliveryStatus, DeliveryHistoryEntry
 ├── providers/
-│   └── delivery_provider.dart
+│   ├── delivery_provider.dart  # Orders state, search, filter, sort, CRUD
+│   └── theme_provider.dart     # Persisted ThemeMode state
 ├── screens/
 │   ├── delivery_detail_screen.dart
 │   └── home_screen.dart
 ├── services/
-│   └── courier_service.dart
+│   └── courier_service.dart    # DeliveryLocalStorage + CourierService
 └── widgets/
     ├── delivery_card.dart
+    ├── delivery_filter_bar.dart
+    ├── delivery_notes_card.dart
+    ├── delivery_timeline_card.dart
     ├── new_delivery_sheet.dart
     ├── state_views.dart
     ├── status_badge.dart
@@ -44,43 +49,50 @@ test/
 ├── models/
 │   └── delivery_order_test.dart
 ├── providers/
-│   └── delivery_provider_test.dart
+│   ├── delivery_provider_test.dart
+│   └── theme_provider_test.dart
 └── widget_test.dart
 ```
 
-## Getting Started
+## How to Run Locally
 
 ### Prerequisites
 
 - [Flutter SDK](https://docs.flutter.dev/get-started/install) (Dart 3+)
 
-### Install & Run
+### Install & Launch
 
 ```bash
 flutter pub get
 flutter run
 ```
 
-### Static Analysis & Tests
+## Testing & CI
+
+Every push and pull request to `main` is verified automatically by `.github/workflows/flutter_ci.yml`.
+
+Run the exact same checks locally before pushing:
 
 ```bash
-dart format --output=none --set-exit-if-changed lib test
+dart format .
+dart format --output=none --set-exit-if-changed .
 flutter analyze
 flutter test
 ```
 
-## Pre-Commit Git Checklist
+### Push Final Changes to GitHub
 
-Before committing changes to a public repository, verify:
+```bash
+git status
+git add .
+git commit -m "feat: polish courier_app with notes, activity history, sorting, theme mode, and CI"
+git push origin main
+```
 
-1. Run `git status` and confirm no build outputs (`build/`, `.dart_tool/`, `.pub-cache/`), IDE metadata (`.idea/`, `*.iml`), or environment/secret files (`.env`, `key.properties`, `*.jks`) are staged.
-2. Run `dart format lib test`, `flutter analyze` (expect **0 issues**), and `flutter test` (expect **all tests passing**).
-3. Keep `.gitignore` intact so platform build artifacts remain untracked.
+## Screenshots & Demo
 
-## Screenshots
+> Place captured screenshots or demo GIFs in `docs/screenshots/` and link them below.
 
-> Screenshots coming soon — place images in `docs/screenshots/` and link them below.
-
-| Home Dashboard | New Delivery Sheet | Delivery Details |
+| Home Dashboard (Light / Dark) | Delivery Details & Activity Log | New Delivery Sheet |
 | :---: | :---: | :---: |
-| *Home screen screenshot* | *New delivery form screenshot* | *Detail screen screenshot* |
+| *Home screen screenshot / GIF* | *Detail screen + notes & timeline* | *Validated creation form* |

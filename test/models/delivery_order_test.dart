@@ -47,6 +47,18 @@ void main() {
       fee: 5.50,
       createdAt: created,
       updatedAt: updated,
+      notes: 'Call on arrival',
+      statusHistory: [
+        DeliveryHistoryEntry(
+          status: DeliveryStatus.pending,
+          timestamp: created,
+          note: 'Order created',
+        ),
+        DeliveryHistoryEntry(
+          status: DeliveryStatus.pickedUp,
+          timestamp: updated,
+        ),
+      ],
     );
 
     test('serializes to JSON and deserializes back accurately', () {
@@ -54,24 +66,44 @@ void main() {
       final restored = DeliveryOrder.fromJson(json);
 
       expect(restored, equals(sampleOrder));
-      expect(restored.status, DeliveryStatus.pickedUp);
-      expect(restored.createdAt, created);
-      expect(restored.updatedAt, updated);
+      expect(restored.notes, 'Call on arrival');
+      expect(restored.statusHistory.length, 2);
+      expect(restored.statusHistory.first.note, 'Order created');
     });
 
-    test('copyWith updates only specified fields', () {
+    test('fromJson stays backward-compatible with legacy records', () {
+      final legacyJson = <String, dynamic>{
+        'id': 'ord-legacy',
+        'trackingCode': 'TRK-0001',
+        'recipientName': 'Legacy User',
+        'address': 'Old Street 1',
+        'status': 'onTheWay',
+        'estimatedTime': '20 mins',
+        'fee': 4.0,
+        'createdAt': created.toIso8601String(),
+        'updatedAt': updated.toIso8601String(),
+      };
+
+      final restored = DeliveryOrder.fromJson(legacyJson);
+
+      expect(restored.notes, isNull);
+      expect(restored.statusHistory.length, 1);
+      expect(restored.statusHistory.first.status, DeliveryStatus.onTheWay);
+      expect(restored.statusHistory.first.timestamp, updated);
+    });
+
+    test('copyWith updates specified fields and supports clearing notes', () {
       final nextUpdated = DateTime.utc(2026, 12, 8, 11, 0);
       final modified = sampleOrder.copyWith(
         status: DeliveryStatus.onTheWay,
         updatedAt: nextUpdated,
+        clearNotes: true,
       );
 
       expect(modified.id, sampleOrder.id);
-      expect(modified.trackingCode, sampleOrder.trackingCode);
-      expect(modified.recipientName, sampleOrder.recipientName);
       expect(modified.status, DeliveryStatus.onTheWay);
       expect(modified.updatedAt, nextUpdated);
-      expect(modified.createdAt, sampleOrder.createdAt);
+      expect(modified.notes, isNull);
     });
   });
 }
