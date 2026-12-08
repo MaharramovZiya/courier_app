@@ -4,10 +4,18 @@ import '../models/delivery_order.dart';
 import 'status_badge.dart';
 
 class DeliveryCard extends StatelessWidget {
-  const DeliveryCard({super.key, required this.order, required this.onTap});
+  const DeliveryCard({
+    super.key,
+    required this.order,
+    required this.onTap,
+    this.onQuickAdvance,
+    this.isUpdating = false,
+  });
 
   final DeliveryOrder order;
   final VoidCallback onTap;
+  final VoidCallback? onQuickAdvance;
+  final bool isUpdating;
 
   @override
   Widget build(BuildContext context) {
@@ -125,6 +133,29 @@ class DeliveryCard extends StatelessWidget {
                   ),
                 ],
               ),
+              if (onQuickAdvance != null &&
+                  order.status.nextStatus != null) ...[
+                const SizedBox(height: 8),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton.icon(
+                    onPressed: isUpdating ? null : onQuickAdvance,
+                    style: TextButton.styleFrom(
+                      visualDensity: VisualDensity.compact,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
+                    ),
+                    icon: const Icon(Icons.bolt_rounded, size: 16),
+                    label: Text(
+                      'Next: ${order.status.nextStatus!.label}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ),
+              ],
             ],
           ),
         ),

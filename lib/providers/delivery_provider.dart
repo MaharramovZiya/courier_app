@@ -1,12 +1,16 @@
 import 'package:flutter/foundation.dart';
 
 import '../models/delivery_order.dart';
+import '../models/delivery_summary.dart';
 import '../services/courier_service.dart';
 
 enum DeliveryFilter {
   all,
   active,
-  delivered;
+  delivered,
+  highFee;
+
+  static const double highFeeThreshold = 5.0;
 
   String get label {
     switch (this) {
@@ -16,6 +20,8 @@ enum DeliveryFilter {
         return 'Active';
       case DeliveryFilter.delivered:
         return 'Delivered';
+      case DeliveryFilter.highFee:
+        return 'High Fee (\$5+)';
     }
   }
 }
@@ -80,6 +86,8 @@ class DeliveryProvider extends ChangeNotifier {
   int get deliveredCount =>
       _orders.where((order) => order.status == DeliveryStatus.delivered).length;
 
+  DeliverySummary get summary => DeliverySummary.fromOrders(_orders);
+
   bool get hasActiveFilters =>
       _selectedFilter != DeliveryFilter.all || _searchQuery.trim().isNotEmpty;
 
@@ -91,6 +99,7 @@ class DeliveryProvider extends ChangeNotifier {
         DeliveryFilter.all => true,
         DeliveryFilter.active => order.status.isActive,
         DeliveryFilter.delivered => order.status == DeliveryStatus.delivered,
+        DeliveryFilter.highFee => order.fee >= DeliveryFilter.highFeeThreshold,
       };
 
       if (!matchesFilter) return false;
@@ -215,6 +224,21 @@ class DeliveryProvider extends ChangeNotifier {
       _isUpdating = false;
       _safeNotifyListeners();
     }
+  }
+
+  Future<DeliveryOrder?> duplicateOrder(String orderId) async {
+    final source = getOrderById(orderId);
+    if (source == null || _isUpdating) return null;
+
+    return addOrder(
+      recipientName: source.recipientName,
+      address: source.address,
+      estimatedTime: source.status == DeliveryStatus.delivered
+          ? '30 mins'
+          : source.estimatedTime,
+      fee: source.fee,
+      notes: source.notes,
+    );
   }
 
   Future<bool> advanceOrderStatus(String orderId) async {

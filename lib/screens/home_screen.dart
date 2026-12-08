@@ -9,6 +9,7 @@ import '../widgets/delivery_filter_bar.dart';
 import '../widgets/new_delivery_sheet.dart';
 import '../widgets/state_views.dart';
 import '../widgets/summary_cards.dart';
+import '../widgets/summary_report_sheet.dart';
 import 'delivery_detail_screen.dart';
 
 enum _HomeMenuAction { resetDemo, simulateError }
@@ -32,6 +33,55 @@ class _HomeScreenState extends State<HomeScreen> {
   void _clearSearchAndFilters(DeliveryProvider provider) {
     _searchController.clear();
     provider.clearFilters();
+  }
+
+  Future<void> _openSummarySheet(
+    BuildContext context,
+    DeliveryProvider provider,
+  ) async {
+    final exportedLabel = await showModalBottomSheet<String?>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
+      builder: (_) => SummaryReportSheet(summary: provider.summary),
+    );
+
+    if (!context.mounted || exportedLabel == null) return;
+
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text('$exportedLabel copied to clipboard.'),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+
+  Future<void> _handleQuickAdvance(
+    BuildContext context,
+    DeliveryProvider provider,
+    DeliveryOrder order,
+  ) async {
+    final nextStatus = order.status.nextStatus;
+    if (nextStatus == null) return;
+
+    final updated = await provider.advanceOrderStatus(order.id);
+    if (!context.mounted) return;
+
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          updated
+              ? 'Order ${order.trackingCode} moved to ${nextStatus.label}.'
+              : 'Could not update delivery status.',
+        ),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
   }
 
   Future<void> _openNewDeliverySheet(BuildContext context) async {
@@ -106,6 +156,13 @@ class _HomeScreenState extends State<HomeScreen> {
       appBar: AppBar(
         title: const Text('Courier Tracker'),
         actions: [
+          IconButton(
+            tooltip: 'Operational Summary',
+            onPressed: provider.viewState == DeliveryViewState.loaded
+                ? () => _openSummarySheet(context, provider)
+                : null,
+            icon: const Icon(Icons.analytics_outlined),
+          ),
           IconButton(
             tooltip: '${themeProvider.themeModeLabel} (tap to switch)',
             onPressed: () => themeProvider.cycleThemeMode(),
@@ -258,6 +315,11 @@ class _HomeScreenState extends State<HomeScreen> {
                       final order = orders[index];
                       return DeliveryCard(
                         order: order,
+                        isUpdating: provider.isUpdating,
+                        onQuickAdvance: order.status.nextStatus != null
+                            ? () =>
+                                  _handleQuickAdvance(context, provider, order)
+                            : null,
                         onTap: () {
                           Navigator.of(context).push(
                             MaterialPageRoute<void>(

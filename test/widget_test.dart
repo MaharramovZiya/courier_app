@@ -1,6 +1,7 @@
 import 'package:courier_app/main.dart';
 import 'package:courier_app/services/courier_service.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -28,7 +29,8 @@ void main() {
     await tester.tap(find.widgetWithText(ChoiceChip, 'All'));
     await tester.pumpAndSettle();
 
-    await tester.ensureVisible(find.text('TRK-2602'));
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -300));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('TRK-2602'));
     await tester.pumpAndSettle();
 
@@ -238,6 +240,14 @@ void main() {
       await tester.tap(find.byTooltip('Close'));
       await tester.pumpAndSettle();
 
+      // Open Operational Summary sheet on narrow viewport.
+      await tester.tap(find.byTooltip('Operational Summary'));
+      await tester.pumpAndSettle();
+      expect(find.text('Operational Summary'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.tap(find.byTooltip('Close summary'));
+      await tester.pumpAndSettle();
+
       // Open a delivered order detail screen (includes completed banner).
       await tester.tap(find.widgetWithText(ChoiceChip, 'Delivered'));
       await tester.pumpAndSettle();
@@ -249,6 +259,61 @@ void main() {
       await tester.scrollUntilVisible(completedBanner, 200);
       expect(completedBanner, findsOneWidget);
       expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'Opens operational summary, copies report, and duplicates order',
+    (WidgetTester tester) async {
+      String? copiedText;
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(SystemChannels.platform, (call) async {
+            if (call.method == 'Clipboard.setData') {
+              copiedText = (call.arguments as Map)['text'] as String?;
+            }
+            return null;
+          });
+      addTearDown(
+        () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(SystemChannels.platform, null),
+      );
+
+      await tester.pumpWidget(
+        CourierApp(service: CourierService(networkDelay: Duration.zero)),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byTooltip('Operational Summary'));
+      await tester.pumpAndSettle();
+      expect(find.text('Total Fees'), findsOneWidget);
+      expect(find.text('Average Fee'), findsOneWidget);
+
+      await tester.drag(
+        find.byType(SingleChildScrollView).last,
+        const Offset(0, -300),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Copy Report'));
+      await tester.pumpAndSettle();
+
+      expect(copiedText, contains('Courier Operations Summary'));
+      expect(find.text('Summary report copied to clipboard.'), findsOneWidget);
+
+      // Quick-advance first pending order directly from its card.
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, -180));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Next: Picked Up').first);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('moved to Picked Up.'), findsOneWidget);
+
+      // Duplicate order from detail screen.
+      await tester.ensureVisible(find.text('TRK-2605'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('TRK-2605'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Duplicate delivery'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Duplicated as TRK-'), findsOneWidget);
     },
   );
 }

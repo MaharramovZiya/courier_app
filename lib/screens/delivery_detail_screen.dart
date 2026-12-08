@@ -64,6 +64,28 @@ class DeliveryDetailScreen extends StatelessWidget {
     );
   }
 
+  Future<void> _handleDuplicateOrder(
+    BuildContext context,
+    DeliveryProvider provider,
+    DeliveryOrder order,
+  ) async {
+    final duplicated = await provider.duplicateOrder(order.id);
+    if (!context.mounted) return;
+
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          duplicated != null
+              ? 'Duplicated as ${duplicated.trackingCode}.'
+              : 'Could not duplicate delivery order.',
+        ),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+
   Future<void> _confirmDeleteOrder(
     BuildContext context,
     DeliveryProvider provider,
@@ -139,6 +161,13 @@ class DeliveryDetailScreen extends StatelessWidget {
       appBar: AppBar(
         title: Text(order.trackingCode),
         actions: [
+          IconButton(
+            tooltip: 'Duplicate delivery',
+            onPressed: provider.isUpdating
+                ? null
+                : () => _handleDuplicateOrder(context, provider, order),
+            icon: const Icon(Icons.copy_all_rounded),
+          ),
           IconButton(
             tooltip: 'Delete delivery',
             onPressed: provider.isUpdating

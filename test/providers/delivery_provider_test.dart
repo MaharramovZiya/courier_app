@@ -185,5 +185,34 @@ void main() {
         throwsA(isA<CourierServiceException>()),
       );
     });
+
+    test(
+      'filters High Fee orders, duplicates order, and computes summary',
+      () async {
+        final provider = DeliveryProvider(service: createService());
+        await provider.loadOrders();
+
+        provider.setFilter(DeliveryFilter.highFee);
+        expect(
+          provider.filteredOrders.every(
+            (order) => order.fee >= DeliveryFilter.highFeeThreshold,
+          ),
+          isTrue,
+        );
+        expect(provider.filteredOrders.length, 3);
+
+        final duplicated = await provider.duplicateOrder('ord-101');
+        expect(duplicated, isNotNull);
+        expect(duplicated!.id, isNot('ord-101'));
+        expect(duplicated.trackingCode, isNot('TRK-2601'));
+        expect(duplicated.recipientName, 'Aysel Mammadova');
+        expect(duplicated.status, DeliveryStatus.pending);
+        expect(duplicated.notes, 'Call on arrival; gate code #4421.');
+        expect(provider.totalCount, 7);
+
+        expect(provider.summary.totalOrders, 7);
+        expect(provider.summary.totalFees, closeTo(35.50, 0.001));
+      },
+    );
   });
 }
