@@ -1,4 +1,5 @@
-import 'package:courier_app/providers/locale_provider.dart';
+import 'package:courier_app/features/settings/data/settings_local_storage.dart';
+import 'package:courier_app/features/settings/presentation/providers/locale_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -36,7 +37,7 @@ void main() {
 
     test('falls back to en for unsupported or corrupted stored code', () async {
       SharedPreferences.setMockInitialValues({
-        LocaleProvider.storageKey: 'xx_invalid',
+        SettingsLocalStorage.localeKey: 'xx_invalid',
       });
 
       final provider = LocaleProvider();

@@ -1,5 +1,5 @@
-import 'package:courier_app/main.dart';
-import 'package:courier_app/services/courier_service.dart';
+import 'package:courier_app/app/courier_app.dart';
+import 'package:courier_app/features/deliveries/data/repositories/courier_delivery_repository.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -14,7 +14,11 @@ void main() {
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(
-      CourierApp(service: CourierService(networkDelay: Duration.zero)),
+      CourierApp(
+        deliveryRepository: CourierDeliveryRepository(
+          networkDelay: Duration.zero,
+        ),
+      ),
     );
     await tester.pumpAndSettle();
 
@@ -47,7 +51,11 @@ void main() {
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(
-      CourierApp(service: CourierService(networkDelay: Duration.zero)),
+      CourierApp(
+        deliveryRepository: CourierDeliveryRepository(
+          networkDelay: Duration.zero,
+        ),
+      ),
     );
     await tester.pumpAndSettle();
 
@@ -101,7 +109,11 @@ void main() {
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(
-      CourierApp(service: CourierService(networkDelay: Duration.zero)),
+      CourierApp(
+        deliveryRepository: CourierDeliveryRepository(
+          networkDelay: Duration.zero,
+        ),
+      ),
     );
     await tester.pumpAndSettle();
 
@@ -121,7 +133,11 @@ void main() {
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(
-      CourierApp(service: CourierService(networkDelay: Duration.zero)),
+      CourierApp(
+        deliveryRepository: CourierDeliveryRepository(
+          networkDelay: Duration.zero,
+        ),
+      ),
     );
     await tester.pumpAndSettle();
 
@@ -141,7 +157,11 @@ void main() {
     'Simulated network error displays ErrorView and recovers on retry',
     (WidgetTester tester) async {
       await tester.pumpWidget(
-        CourierApp(service: CourierService(networkDelay: Duration.zero)),
+        CourierApp(
+          deliveryRepository: CourierDeliveryRepository(
+            networkDelay: Duration.zero,
+          ),
+        ),
       );
       await tester.pumpAndSettle();
 
@@ -164,7 +184,11 @@ void main() {
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(
-      CourierApp(service: CourierService(networkDelay: Duration.zero)),
+      CourierApp(
+        deliveryRepository: CourierDeliveryRepository(
+          networkDelay: Duration.zero,
+        ),
+      ),
     );
     await tester.pumpAndSettle();
 
@@ -187,7 +211,11 @@ void main() {
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(
-      CourierApp(service: CourierService(networkDelay: Duration.zero)),
+      CourierApp(
+        deliveryRepository: CourierDeliveryRepository(
+          networkDelay: Duration.zero,
+        ),
+      ),
     );
     await tester.pumpAndSettle();
 
@@ -225,7 +253,9 @@ void main() {
             textScaler: TextScaler.linear(1.3),
           ),
           child: CourierApp(
-            service: CourierService(networkDelay: Duration.zero),
+            deliveryRepository: CourierDeliveryRepository(
+              networkDelay: Duration.zero,
+            ),
           ),
         ),
       );
@@ -279,7 +309,11 @@ void main() {
       );
 
       await tester.pumpWidget(
-        CourierApp(service: CourierService(networkDelay: Duration.zero)),
+        CourierApp(
+          deliveryRepository: CourierDeliveryRepository(
+            networkDelay: Duration.zero,
+          ),
+        ),
       );
       await tester.pumpAndSettle();
 
@@ -321,7 +355,11 @@ void main() {
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(
-      CourierApp(service: CourierService(networkDelay: Duration.zero)),
+      CourierApp(
+        deliveryRepository: CourierDeliveryRepository(
+          networkDelay: Duration.zero,
+        ),
+      ),
     );
     await tester.pumpAndSettle();
 
@@ -345,7 +383,11 @@ void main() {
     'End-to-end flow: create order -> advance to Delivered -> verify counters',
     (WidgetTester tester) async {
       await tester.pumpWidget(
-        CourierApp(service: CourierService(networkDelay: Duration.zero)),
+        CourierApp(
+          deliveryRepository: CourierDeliveryRepository(
+            networkDelay: Duration.zero,
+          ),
+        ),
       );
       await tester.pumpAndSettle();
 
@@ -404,7 +446,11 @@ void main() {
     'JSON restore dialog rejects invalid JSON and restores valid JSON',
     (WidgetTester tester) async {
       await tester.pumpWidget(
-        CourierApp(service: CourierService(networkDelay: Duration.zero)),
+        CourierApp(
+          deliveryRepository: CourierDeliveryRepository(
+            networkDelay: Duration.zero,
+          ),
+        ),
       );
       await tester.pumpAndSettle();
 

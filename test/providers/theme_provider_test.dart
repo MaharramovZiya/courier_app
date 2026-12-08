@@ -1,4 +1,5 @@
-import 'package:courier_app/providers/theme_provider.dart';
+import 'package:courier_app/features/settings/data/settings_local_storage.dart';
+import 'package:courier_app/features/settings/presentation/providers/theme_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -39,7 +40,7 @@ void main() {
 
     test('falls back to ThemeMode.system for corrupted stored value', () async {
       SharedPreferences.setMockInitialValues({
-        ThemeProvider.storageKey: 'invalid_theme_mode',
+        SettingsLocalStorage.themeModeKey: 'invalid_theme_mode',
       });
 
       final provider = ThemeProvider();

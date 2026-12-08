@@ -23,49 +23,72 @@ An interview-ready, offline-capable Flutter portfolio application for courier de
 - [x] Persisted **System / Light / Dark** Material 3 theme toggle
 - [x] Dedicated **Loading**, **Empty**, and **Error** views + **Reset Demo Data**
 
-## Folder Structure
+## Architecture & Folder Structure
+
+Strict dependency direction: **`presentation` → `domain` / `data` → `core`** (`core/` and `shared/components/` have zero feature-specific coupling).
 
 ```text
 .github/
 └── workflows/
-    └── flutter_ci.yml              # CI: pub get, dart format, flutter analyze, flutter test
+    └── flutter_ci.yml                                  # CI: pub get, dart format, analyze, test
 
 lib/
-├── main.dart                       # MultiProvider + MaterialApp (EN/AZ + Light/Dark/System)
-├── l10n/
-│   └── app_localizations.dart      # Type-safe EN / AZ localizations & delegate
-├── models/
-│   ├── delivery_order.dart         # DeliveryOrder, DeliveryStatus, DeliveryHistoryEntry
-│   └── delivery_summary.dart       # Operational metrics & Text/CSV/JSON formatters
-├── providers/
-│   ├── delivery_provider.dart      # Orders state, search, filter, sort, CRUD, backup/restore
-│   ├── locale_provider.dart        # Persisted EN / AZ Locale state
-│   └── theme_provider.dart         # Persisted ThemeMode state
-├── screens/
-│   ├── delivery_detail_screen.dart
-│   └── home_screen.dart
-├── services/
-│   └── courier_service.dart        # DeliveryLocalStorage + CourierService + JSON schema validator
-└── widgets/
-    ├── delivery_card.dart
-    ├── delivery_filter_bar.dart
-    ├── delivery_notes_card.dart
-    ├── delivery_timeline_card.dart
-    ├── new_delivery_sheet.dart
-    ├── state_views.dart
-    ├── status_badge.dart
-    ├── summary_cards.dart
-    └── summary_report_sheet.dart
-
-test/
-├── models/
-│   ├── delivery_order_test.dart
-│   └── delivery_summary_test.dart
-├── providers/
-│   ├── delivery_provider_test.dart
-│   ├── locale_provider_test.dart
-│   └── theme_provider_test.dart
-└── widget_test.dart
+├── main.dart                                           # Entry point
+├── app/
+│   └── courier_app.dart                                # Composition root (MultiProvider + MaterialApp)
+├── core/
+│   ├── constants/app_constants.dart                    # App-wide layout & domain thresholds
+│   ├── errors/app_failure.dart                         # Unified failure/exception contract
+│   ├── l10n/app_localizations.dart                     # Pure EN / AZ string catalog (zero feature imports)
+│   ├── theme/app_theme.dart                            # Material 3 light/dark theme tokens
+│   └── utils/
+│       ├── form_validators.dart                        # Reusable input validators
+│       └── formatters.dart                             # Date, currency, and CSV escaping helpers
+├── shared/
+│   └── components/                                     # Zero-coupling reusable UI primitives
+│       ├── app_card.dart
+│       ├── confirm_dialog.dart
+│       ├── metric_tile.dart
+│       └── state_views.dart
+└── features/
+    ├── settings/
+    │   ├── data/settings_local_storage.dart
+    │   └── presentation/providers/
+    │       ├── locale_provider.dart
+    │       └── theme_provider.dart
+    └── deliveries/
+        ├── domain/
+        │   ├── entities/
+        │   │   ├── delivery_order.dart
+        │   │   └── delivery_summary.dart
+        │   └── repositories/
+        │       └── delivery_repository.dart            # Abstract repository interface
+        ├── data/
+        │   ├── datasources/
+        │   │   ├── delivery_demo_seed.dart
+        │   │   └── delivery_local_datasource.dart
+        │   ├── repositories/
+        │   │   └── courier_delivery_repository.dart
+        │   └── validators/
+        │       └── delivery_backup_validator.dart
+        └── presentation/
+            ├── mappers/delivery_ui_mapper.dart
+            ├── providers/delivery_provider.dart
+            ├── screens/
+            │   ├── delivery_detail_screen.dart
+            │   └── home_screen.dart
+            └── widgets/
+                ├── delivery_card.dart
+                ├── delivery_filter_bar.dart
+                ├── delivery_info_card.dart
+                ├── delivery_notes_card.dart
+                ├── delivery_timeline_card.dart
+                ├── edit_notes_dialog.dart
+                ├── import_json_dialog.dart
+                ├── new_delivery_sheet.dart
+                ├── status_badge.dart
+                ├── summary_cards.dart
+                └── summary_report_sheet.dart
 ```
 
 ## How to Run Locally

@@ -1,4 +1,4 @@
-import 'package:courier_app/models/delivery_order.dart';
+import 'package:courier_app/features/deliveries/domain/entities/delivery_order.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

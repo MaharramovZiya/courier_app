@@ -1,6 +1,9 @@
-import 'package:courier_app/models/delivery_order.dart';
-import 'package:courier_app/providers/delivery_provider.dart';
-import 'package:courier_app/services/courier_service.dart';
+import 'package:courier_app/core/constants/app_constants.dart';
+import 'package:courier_app/core/errors/app_failure.dart';
+import 'package:courier_app/features/deliveries/data/datasources/delivery_local_datasource.dart';
+import 'package:courier_app/features/deliveries/data/repositories/courier_delivery_repository.dart';
+import 'package:courier_app/features/deliveries/domain/entities/delivery_order.dart';
+import 'package:courier_app/features/deliveries/presentation/providers/delivery_provider.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -9,11 +12,12 @@ void main() {
     SharedPreferences.setMockInitialValues({});
   });
 
-  CourierService createService() => CourierService(networkDelay: Duration.zero);
+  CourierDeliveryRepository createRepository() =>
+      CourierDeliveryRepository(networkDelay: Duration.zero);
 
   group('DeliveryProvider', () {
     test('loads initial demo orders and computes summary counts', () async {
-      final provider = DeliveryProvider(service: createService());
+      final provider = DeliveryProvider(repository: createRepository());
       await provider.loadOrders();
 
       expect(provider.viewState, DeliveryViewState.loaded);
@@ -25,7 +29,7 @@ void main() {
     test(
       'filters by status and searches by tracking code or recipient',
       () async {
-        final provider = DeliveryProvider(service: createService());
+        final provider = DeliveryProvider(repository: createRepository());
         await provider.loadOrders();
 
         provider.setFilter(DeliveryFilter.delivered);
@@ -48,7 +52,7 @@ void main() {
     test(
       'sorts orders by Newest First, Highest Fee, and Status Priority',
       () async {
-        final provider = DeliveryProvider(service: createService());
+        final provider = DeliveryProvider(repository: createRepository());
         await provider.loadOrders();
 
         provider.setSortOption(DeliverySortOption.highestFee);
@@ -67,7 +71,7 @@ void main() {
     test(
       'adds order with notes, edits notes, and persists across reloads',
       () async {
-        final provider = DeliveryProvider(service: createService());
+        final provider = DeliveryProvider(repository: createRepository());
         await provider.loadOrders();
 
         final created = await provider.addOrder(
@@ -89,7 +93,9 @@ void main() {
         );
         expect(updatedNotes, isTrue);
 
-        final reloadedProvider = DeliveryProvider(service: createService());
+        final reloadedProvider = DeliveryProvider(
+          repository: createRepository(),
+        );
         await reloadedProvider.loadOrders();
 
         final restored = reloadedProvider.getOrderById(created.id);
@@ -101,7 +107,7 @@ void main() {
     test(
       'advances status with history entry, deletes, and resets demo data',
       () async {
-        final provider = DeliveryProvider(service: createService());
+        final provider = DeliveryProvider(repository: createRepository());
         await provider.loadOrders();
 
         final pendingOrder = provider.getOrderById('ord-102')!;
@@ -131,10 +137,10 @@ void main() {
 
     test('recovers gracefully from corrupted JSON in local storage', () async {
       SharedPreferences.setMockInitialValues({
-        DeliveryLocalStorage.storageKey: '{not-valid-json[',
+        DeliveryLocalDataSource.storageKey: '{not-valid-json[',
       });
 
-      final provider = DeliveryProvider(service: createService());
+      final provider = DeliveryProvider(repository: createRepository());
       await provider.loadOrders();
 
       expect(provider.viewState, DeliveryViewState.loaded);
@@ -142,7 +148,7 @@ void main() {
     });
 
     test('handles forced network error and recovers on retry', () async {
-      final provider = DeliveryProvider(service: createService());
+      final provider = DeliveryProvider(repository: createRepository());
       await provider.loadOrders(forceError: true);
 
       expect(provider.viewState, DeliveryViewState.error);
@@ -156,7 +162,7 @@ void main() {
     test(
       'switches Delivered filter to All when a new order is added',
       () async {
-        final provider = DeliveryProvider(service: createService());
+        final provider = DeliveryProvider(repository: createRepository());
         await provider.loadOrders();
 
         provider.setFilter(DeliveryFilter.delivered);
@@ -176,26 +182,26 @@ void main() {
       },
     );
 
-    test('service rejects invalid status regressions', () async {
-      final service = createService();
-      await service.fetchOrders();
+    test('repository rejects invalid status regressions', () async {
+      final repository = createRepository();
+      await repository.fetchOrders();
 
       await expectLater(
-        () => service.updateOrderStatus('ord-101', DeliveryStatus.pending),
-        throwsA(isA<CourierServiceException>()),
+        () => repository.updateOrderStatus('ord-101', DeliveryStatus.pending),
+        throwsA(isA<AppFailure>()),
       );
     });
 
     test(
       'filters High Fee orders, duplicates order, and computes summary',
       () async {
-        final provider = DeliveryProvider(service: createService());
+        final provider = DeliveryProvider(repository: createRepository());
         await provider.loadOrders();
 
         provider.setFilter(DeliveryFilter.highFee);
         expect(
           provider.filteredOrders.every(
-            (order) => order.fee >= DeliveryFilter.highFeeThreshold,
+            (order) => order.fee >= AppConstants.highFeeThreshold,
           ),
           isTrue,
         );
@@ -216,7 +222,7 @@ void main() {
     );
 
     test('exports and restores valid JSON backup and persists it', () async {
-      final provider = DeliveryProvider(service: createService());
+      final provider = DeliveryProvider(repository: createRepository());
       await provider.loadOrders();
 
       final backupJson = provider.exportBackupJson();
@@ -228,7 +234,7 @@ void main() {
       expect(provider.totalCount, 6);
       expect(provider.getOrderById('ord-101'), isNotNull);
 
-      final reloaded = DeliveryProvider(service: createService());
+      final reloaded = DeliveryProvider(repository: createRepository());
       await reloaded.loadOrders();
       expect(reloaded.totalCount, 6);
     });
@@ -236,7 +242,7 @@ void main() {
     test(
       'rejects malformed, invalid-schema, and duplicate-code JSON backups',
       () async {
-        final provider = DeliveryProvider(service: createService());
+        final provider = DeliveryProvider(repository: createRepository());
         await provider.loadOrders();
 
         expect(await provider.importBackupJson('{bad json'), isNull);
