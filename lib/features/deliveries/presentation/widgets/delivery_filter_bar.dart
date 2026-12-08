@@ -56,9 +56,8 @@ class DeliveryFilterBar extends StatelessWidget {
             textInputAction: TextInputAction.search,
             decoration: InputDecoration(
               hintText: l10n.searchHint,
-              hintStyle: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: scheme.onSurfaceVariant,
-              ),
+              hintStyle: Theme.of(context).textTheme.bodyMedium
+                  ?.copyWith(color: scheme.onSurfaceVariant),
               prefixIcon: Icon(
                 Icons.search_rounded,
                 color: scheme.onSurfaceVariant,

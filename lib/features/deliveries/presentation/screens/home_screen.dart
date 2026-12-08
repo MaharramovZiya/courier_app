@@ -187,9 +187,8 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
                 child: Text(
                   l10n.languageCodeLabel,
-                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                    fontWeight: FontWeight.w800,
-                  ),
+                  style: Theme.of(context).textTheme.labelMedium
+                      ?.copyWith(fontWeight: FontWeight.w800),
                 ),
               ),
             ),

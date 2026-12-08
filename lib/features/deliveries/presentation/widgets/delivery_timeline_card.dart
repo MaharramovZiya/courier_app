@@ -57,10 +57,7 @@ class DeliveryTimelineCard extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: 6),
-                      StatusBadge(
-                        status: order.status,
-                        elevatedOnBanner: true,
-                      ),
+                      StatusBadge(status: order.status, elevatedOnBanner: true),
                       const SizedBox(height: 10),
                       Wrap(
                         spacing: 12,

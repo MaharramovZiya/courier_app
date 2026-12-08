@@ -29,8 +29,7 @@ class MetricTile extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     final isDark = scheme.brightness == Brightness.dark;
     final bgColor =
-        tintColor ??
-        accentColor.withValues(alpha: isDark ? 0.14 : 0.10);
+        tintColor ?? accentColor.withValues(alpha: isDark ? 0.14 : 0.10);
 
     return Semantics(
       label: '$label: $value',

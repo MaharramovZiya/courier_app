@@ -2,11 +2,7 @@ import 'package:flutter/material.dart';
 
 /// Crisp zero-asset isometric 3D parcel box painted with [CustomPainter].
 class ParcelIllustration extends StatelessWidget {
-  const ParcelIllustration({
-    super.key,
-    required this.color,
-    this.size = 56,
-  });
+  const ParcelIllustration({super.key, required this.color, this.size = 56});
 
   final Color color;
   final double size;
@@ -40,10 +36,14 @@ class _IsometricParcelPainter extends CustomPainter {
 
     final hsl = HSLColor.fromColor(baseColor);
     final topColor = hsl
-        .withLightness((hsl.lightness + (isDark ? 0.14 : 0.16)).clamp(0.25, 0.85))
+        .withLightness(
+          (hsl.lightness + (isDark ? 0.14 : 0.16)).clamp(0.25, 0.85),
+        )
         .toColor();
     final leftColor = hsl
-        .withLightness((hsl.lightness + (isDark ? 0.02 : 0.04)).clamp(0.20, 0.78))
+        .withLightness(
+          (hsl.lightness + (isDark ? 0.02 : 0.04)).clamp(0.20, 0.78),
+        )
         .toColor();
     final rightColor = hsl
         .withLightness((hsl.lightness - 0.10).clamp(0.15, 0.68))

@@ -286,9 +286,7 @@ class _MiniStepProgress extends StatelessWidget {
             height: 5,
             margin: EdgeInsets.only(right: index == totalSteps - 1 ? 0 : 6),
             decoration: BoxDecoration(
-              color: isReached
-                  ? activeColor
-                  : scheme.surfaceContainerHighest,
+              color: isReached ? activeColor : scheme.surfaceContainerHighest,
               borderRadius: BorderRadius.circular(999),
             ),
           ),
