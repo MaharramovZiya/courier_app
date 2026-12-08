@@ -139,6 +139,37 @@ class DeliveryProvider extends ChangeNotifier {
     _safeNotifyListeners();
   }
 
+  Future<DeliveryOrder?> addOrder({
+    required String recipientName,
+    required String address,
+    required String estimatedTime,
+    required double fee,
+  }) async {
+    if (_isUpdating) return null;
+
+    _isUpdating = true;
+    _errorMessage = null;
+    _safeNotifyListeners();
+
+    try {
+      final created = await _service.createOrder(
+        recipientName: recipientName,
+        address: address,
+        estimatedTime: estimatedTime,
+        fee: fee,
+      );
+      _orders = [created, ..._orders];
+      _viewState = DeliveryViewState.loaded;
+      return created;
+    } catch (error) {
+      _errorMessage = error.toString();
+      return null;
+    } finally {
+      _isUpdating = false;
+      _safeNotifyListeners();
+    }
+  }
+
   Future<bool> advanceOrderStatus(String orderId) async {
     final order = getOrderById(orderId);
     final nextStatus = order?.status.nextStatus;
@@ -147,6 +178,7 @@ class DeliveryProvider extends ChangeNotifier {
     }
 
     _isUpdating = true;
+    _errorMessage = null;
     _safeNotifyListeners();
 
     try {
@@ -157,6 +189,50 @@ class DeliveryProvider extends ChangeNotifier {
       _orders = _orders
           .map((item) => item.id == orderId ? updatedOrder : item)
           .toList(growable: false);
+      return true;
+    } catch (error) {
+      _errorMessage = error.toString();
+      return false;
+    } finally {
+      _isUpdating = false;
+      _safeNotifyListeners();
+    }
+  }
+
+  Future<bool> deleteOrder(String orderId) async {
+    if (_isUpdating) return false;
+
+    _isUpdating = true;
+    _errorMessage = null;
+    _safeNotifyListeners();
+
+    try {
+      await _service.deleteOrder(orderId);
+      _orders = _orders
+          .where((order) => order.id != orderId)
+          .toList(growable: false);
+      return true;
+    } catch (error) {
+      _errorMessage = error.toString();
+      return false;
+    } finally {
+      _isUpdating = false;
+      _safeNotifyListeners();
+    }
+  }
+
+  Future<bool> resetDemoData() async {
+    if (_isUpdating) return false;
+
+    _isUpdating = true;
+    _errorMessage = null;
+    _safeNotifyListeners();
+
+    try {
+      _orders = await _service.resetDemoData();
+      _selectedFilter = DeliveryFilter.all;
+      _searchQuery = '';
+      _viewState = DeliveryViewState.loaded;
       return true;
     } catch (error) {
       _errorMessage = error.toString();

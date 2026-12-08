@@ -10,6 +10,16 @@ class DeliveryDetailScreen extends StatelessWidget {
 
   final String orderId;
 
+  String _formatTimestamp(DateTime dateTime) {
+    final local = dateTime.toLocal();
+    final year = local.year.toString().padLeft(4, '0');
+    final month = local.month.toString().padLeft(2, '0');
+    final day = local.day.toString().padLeft(2, '0');
+    final hour = local.hour.toString().padLeft(2, '0');
+    final minute = local.minute.toString().padLeft(2, '0');
+    return '$year-$month-$day $hour:$minute';
+  }
+
   Future<void> _handleAdvanceStatus(
     BuildContext context,
     DeliveryProvider provider,
@@ -35,6 +45,61 @@ class DeliveryDetailScreen extends StatelessWidget {
     );
   }
 
+  Future<void> _confirmDeleteOrder(
+    BuildContext context,
+    DeliveryProvider provider,
+    DeliveryOrder order,
+  ) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Delete Delivery?'),
+        content: Text(
+          'Are you sure you want to remove ${order.trackingCode} for ${order.recipientName}?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(dialogContext).colorScheme.error,
+              foregroundColor: Theme.of(dialogContext).colorScheme.onError,
+            ),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true || !context.mounted) return;
+
+    final deleted = await provider.deleteOrder(order.id);
+    if (!context.mounted) return;
+
+    final messenger = ScaffoldMessenger.of(context);
+    if (deleted) {
+      Navigator.of(context).pop();
+      messenger.hideCurrentSnackBar();
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text('Deleted delivery ${order.trackingCode}.'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    } else {
+      messenger.hideCurrentSnackBar();
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text('Could not delete delivery order.'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<DeliveryProvider>();
@@ -52,7 +117,18 @@ class DeliveryDetailScreen extends StatelessWidget {
     final nextActionLabel = order.status.nextActionLabel;
 
     return Scaffold(
-      appBar: AppBar(title: Text(order.trackingCode)),
+      appBar: AppBar(
+        title: Text(order.trackingCode),
+        actions: [
+          IconButton(
+            tooltip: 'Delete delivery',
+            onPressed: provider.isUpdating
+                ? null
+                : () => _confirmDeleteOrder(context, provider, order),
+            icon: Icon(Icons.delete_outline_rounded, color: scheme.error),
+          ),
+        ],
+      ),
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 720),
@@ -141,6 +217,20 @@ class DeliveryDetailScreen extends StatelessWidget {
                         icon: Icons.payments_outlined,
                         label: 'Delivery Fee',
                         value: '\$${order.fee.toStringAsFixed(2)}',
+                      ),
+                      const SizedBox(height: 12),
+                      const Divider(),
+                      const SizedBox(height: 12),
+                      _DetailRow(
+                        icon: Icons.event_note_outlined,
+                        label: 'Created At',
+                        value: _formatTimestamp(order.createdAt),
+                      ),
+                      const SizedBox(height: 12),
+                      _DetailRow(
+                        icon: Icons.update_rounded,
+                        label: 'Last Updated',
+                        value: _formatTimestamp(order.updatedAt),
                       ),
                     ],
                   ),

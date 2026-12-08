@@ -1,23 +1,23 @@
 # Courier App (`courier_app`)
 
-A clean, modular Flutter portfolio MVP for courier delivery tracking and order status management. Built with **Material 3** and **Provider** (`ChangeNotifier`) using local mock data—no paid APIs or backend setup required.
+A clean, modular, offline-capable Flutter portfolio application for courier delivery tracking and order management. Built with **Material 3**, **Provider** (`ChangeNotifier`), and **SharedPreferences**—no paid APIs or external backend required.
 
 ## Features
 
-- **Summary Dashboard:** Live counters for **Total**, **Active**, and **Delivered** orders.
-- **Search & Status Filters:** Filter deliveries by **All**, **Active**, or **Delivered**, and search in real time by tracking code or recipient name.
-- **Delivery Status Workflow:** Open any delivery to inspect full order details, view a visual progress timeline, and advance its status (`Pending` → `Picked Up` → `On the Way` → `Delivered`).
-- **Complete UI States:** Dedicated **Loading**, **Empty**, and **Error** views (with pull-to-refresh and a built-in *"Simulate Network Error"* menu option to test retry handling).
+- **Offline Local Persistence:** All deliveries, newly created orders, status updates, and deletions are persisted locally via `shared_preferences` (JSON-encoded) and survive app restarts.
+- **Create & Delete Deliveries:** Add new deliveries through a validated Material 3 bottom sheet (recipient, address, ETA preset, fee `> 0`, auto-generated unique `TRK-XXXX` code) and delete orders with confirmation dialogs and `SnackBar` feedback.
+- **Reset Demo Data:** Safely restore the initial mock dataset anytime from the AppBar menu with confirmation.
+- **Summary Dashboard & Live Filters:** Real-time counters for **Total**, **Active**, and **Delivered** orders, search by tracking code or recipient name, and status filter chips (`All`, `Active`, `Delivered`).
+- **Safe Status Progression & Timestamps:** Step-by-step delivery workflow (`Pending` → `Picked Up` → `On the Way` → `Delivered`) that prevents invalid regressions and records `createdAt` / `updatedAt` timestamps.
+- **Complete UI States:** Dedicated **Loading**, **Empty** (with **Clear filters** action), and **Error** views (with pull-to-refresh and a *"Simulate Network Error"* menu option).
 - **Responsive Material 3 UI:** Adapts cleanly across mobile, tablet, and desktop layouts with light and dark theme support.
 
 ## Architecture
 
-The project follows a straightforward, predictable separation of concerns:
-
-- **Models (`lib/models/`)**: Immutable domain entities (`DeliveryOrder`, `DeliveryStatus`) with status progression helpers.
-- **Services (`lib/services/`)**: Mock `CourierService` simulating network latency, status updates, and error scenarios.
-- **Providers (`lib/providers/`)**: `DeliveryProvider` (`ChangeNotifier`) managing view state (`initial`, `loading`, `loaded`, `error`), search/filter logic, and status updates.
-- **Screens & Widgets (`lib/screens/`, `lib/widgets/`)**: Thin, declarative UI components that react to provider state.
+- **Models (`lib/models/`)**: Immutable `DeliveryOrder` and `DeliveryStatus` with JSON serialization, transition guards, and timestamps.
+- **Services (`lib/services/`)**: `DeliveryLocalStorage` (SharedPreferences JSON layer) cleanly separated from `CourierService` (demo seed data, tracking code generation, validation, and simulated latency).
+- **Providers (`lib/providers/`)**: `DeliveryProvider` (`ChangeNotifier`) managing view state (`initial`, `loading`, `loaded`, `error`), search/filter logic, CRUD operations, and dispose safety.
+- **Screens & Widgets (`lib/screens/`, `lib/widgets/`)**: Declarative UI components with `context.mounted` guards after async operations.
 
 ## Folder Structure
 
@@ -35,9 +35,17 @@ lib/
 │   └── courier_service.dart
 └── widgets/
     ├── delivery_card.dart
+    ├── new_delivery_sheet.dart
     ├── state_views.dart
     ├── status_badge.dart
     └── summary_cards.dart
+
+test/
+├── models/
+│   └── delivery_order_test.dart
+├── providers/
+│   └── delivery_provider_test.dart
+└── widget_test.dart
 ```
 
 ## Getting Started
@@ -46,24 +54,33 @@ lib/
 
 - [Flutter SDK](https://docs.flutter.dev/get-started/install) (Dart 3+)
 
-### Run Locally
+### Install & Run
 
 ```bash
 flutter pub get
 flutter run
 ```
 
-### Verify Code Quality & Tests
+### Static Analysis & Tests
 
 ```bash
+dart format --output=none --set-exit-if-changed lib test
 flutter analyze
 flutter test
 ```
+
+## Pre-Commit Git Checklist
+
+Before committing changes to a public repository, verify:
+
+1. Run `git status` and confirm no build outputs (`build/`, `.dart_tool/`, `.pub-cache/`), IDE metadata (`.idea/`, `*.iml`), or environment/secret files (`.env`, `key.properties`, `*.jks`) are staged.
+2. Run `dart format lib test`, `flutter analyze` (expect **0 issues**), and `flutter test` (expect **all tests passing**).
+3. Keep `.gitignore` intact so platform build artifacts remain untracked.
 
 ## Screenshots
 
 > Screenshots coming soon — place images in `docs/screenshots/` and link them below.
 
-| Home Dashboard | Delivery Details | Error / Retry State |
+| Home Dashboard | New Delivery Sheet | Delivery Details |
 | :---: | :---: | :---: |
-| *Home screen screenshot* | *Detail screen screenshot* | *Error & retry state screenshot* |
+| *Home screen screenshot* | *New delivery form screenshot* | *Detail screen screenshot* |

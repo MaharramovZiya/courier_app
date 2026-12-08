@@ -1,4 +1,8 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:math';
+
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/delivery_order.dart';
 
@@ -11,70 +15,160 @@ class CourierServiceException implements Exception {
   String toString() => message;
 }
 
+/// Handles JSON persistence of delivery orders in [SharedPreferences].
+class DeliveryLocalStorage {
+  DeliveryLocalStorage({Future<SharedPreferences>? preferences})
+    : _preferencesFuture = preferences ?? SharedPreferences.getInstance();
+
+  static const String _storageKey = 'courier_app_delivery_orders_v1';
+
+  final Future<SharedPreferences> _preferencesFuture;
+
+  Future<List<DeliveryOrder>?> loadOrders() async {
+    final prefs = await _preferencesFuture;
+    final raw = prefs.getString(_storageKey);
+    if (raw == null || raw.isEmpty) return null;
+
+    try {
+      final decoded = jsonDecode(raw) as List<dynamic>;
+      return decoded
+          .map(
+            (item) =>
+                DeliveryOrder.fromJson(Map<String, dynamic>.from(item as Map)),
+          )
+          .toList();
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> saveOrders(List<DeliveryOrder> orders) async {
+    final prefs = await _preferencesFuture;
+    final encoded = jsonEncode(orders.map((order) => order.toJson()).toList());
+    await prefs.setString(_storageKey, encoded);
+  }
+
+  Future<void> clear() async {
+    final prefs = await _preferencesFuture;
+    await prefs.remove(_storageKey);
+  }
+}
+
+/// Manages courier deliveries with local offline persistence and mock seed data.
 class CourierService {
-  CourierService({this.networkDelay = const Duration(milliseconds: 600)});
+  CourierService({
+    this.networkDelay = const Duration(milliseconds: 500),
+    DeliveryLocalStorage? localStorage,
+    Random? random,
+  }) : _localStorage = localStorage ?? DeliveryLocalStorage(),
+       _random = random ?? Random();
 
   final Duration networkDelay;
+  final DeliveryLocalStorage _localStorage;
+  final Random _random;
 
-  final List<DeliveryOrder> _mockOrders = [
-    const DeliveryOrder(
-      id: 'ord-101',
-      trackingCode: 'CR-2026-001',
-      recipientName: 'Aysel Mammadova',
-      address: '28 May St, Building 14, Apt 5, Baku',
-      status: DeliveryStatus.onTheWay,
-      estimatedTime: '15 mins',
-      fee: 4.50,
-    ),
-    const DeliveryOrder(
-      id: 'ord-102',
-      trackingCode: 'CR-2026-002',
-      recipientName: 'Elvin Aliyev',
-      address: 'Nizami St 92, Office 304, Baku',
-      status: DeliveryStatus.pending,
-      estimatedTime: '40 mins',
-      fee: 6.00,
-    ),
-    const DeliveryOrder(
-      id: 'ord-103',
-      trackingCode: 'CR-2026-003',
-      recipientName: 'Nigar Hasanova',
-      address: 'Heydar Aliyev Ave 105, Block B, Baku',
-      status: DeliveryStatus.pickedUp,
-      estimatedTime: '25 mins',
-      fee: 5.20,
-    ),
-    const DeliveryOrder(
-      id: 'ord-104',
-      trackingCode: 'CR-2026-004',
-      recipientName: 'Rashad Guliyev',
-      address: 'Tbilisi Ave 49, Entrance 2, Baku',
-      status: DeliveryStatus.delivered,
-      estimatedTime: 'Delivered at 14:20',
-      fee: 3.80,
-    ),
-    const DeliveryOrder(
-      id: 'ord-105',
-      trackingCode: 'CR-2026-005',
-      recipientName: 'Leyla Karimova',
-      address: 'Khatai District, Babek Ave 21, Baku',
-      status: DeliveryStatus.pending,
-      estimatedTime: '50 mins',
-      fee: 7.50,
-    ),
-    const DeliveryOrder(
-      id: 'ord-106',
-      trackingCode: 'CR-2026-006',
-      recipientName: 'Tural Ismayilov',
-      address: 'Yasamal District, Sharifzadeh St 118, Baku',
-      status: DeliveryStatus.delivered,
-      estimatedTime: 'Delivered at 11:45',
-      fee: 4.00,
-    ),
-  ];
+  List<DeliveryOrder> _buildInitialDemoOrders() {
+    final now = DateTime.now();
+    return [
+      DeliveryOrder(
+        id: 'ord-101',
+        trackingCode: 'TRK-2601',
+        recipientName: 'Aysel Mammadova',
+        address: '28 May St, Building 14, Apt 5, Baku',
+        status: DeliveryStatus.onTheWay,
+        estimatedTime: '15 mins',
+        fee: 4.50,
+        createdAt: now.subtract(const Duration(hours: 2)),
+        updatedAt: now.subtract(const Duration(minutes: 20)),
+      ),
+      DeliveryOrder(
+        id: 'ord-102',
+        trackingCode: 'TRK-2602',
+        recipientName: 'Elvin Aliyev',
+        address: 'Nizami St 92, Office 304, Baku',
+        status: DeliveryStatus.pending,
+        estimatedTime: '45 mins',
+        fee: 6.00,
+        createdAt: now.subtract(const Duration(minutes: 45)),
+        updatedAt: now.subtract(const Duration(minutes: 45)),
+      ),
+      DeliveryOrder(
+        id: 'ord-103',
+        trackingCode: 'TRK-2603',
+        recipientName: 'Nigar Hasanova',
+        address: 'Heydar Aliyev Ave 105, Block B, Baku',
+        status: DeliveryStatus.pickedUp,
+        estimatedTime: '30 mins',
+        fee: 5.20,
+        createdAt: now.subtract(const Duration(hours: 1, minutes: 30)),
+        updatedAt: now.subtract(const Duration(minutes: 35)),
+      ),
+      DeliveryOrder(
+        id: 'ord-104',
+        trackingCode: 'TRK-2604',
+        recipientName: 'Rashad Guliyev',
+        address: 'Tbilisi Ave 49, Entrance 2, Baku',
+        status: DeliveryStatus.delivered,
+        estimatedTime: 'Delivered',
+        fee: 3.80,
+        createdAt: now.subtract(const Duration(hours: 5)),
+        updatedAt: now.subtract(const Duration(hours: 3)),
+      ),
+      DeliveryOrder(
+        id: 'ord-105',
+        trackingCode: 'TRK-2605',
+        recipientName: 'Leyla Karimova',
+        address: 'Khatai District, Babek Ave 21, Baku',
+        status: DeliveryStatus.pending,
+        estimatedTime: '1 hour',
+        fee: 7.50,
+        createdAt: now.subtract(const Duration(minutes: 25)),
+        updatedAt: now.subtract(const Duration(minutes: 25)),
+      ),
+      DeliveryOrder(
+        id: 'ord-106',
+        trackingCode: 'TRK-2606',
+        recipientName: 'Tural Ismayilov',
+        address: 'Yasamal District, Sharifzadeh St 118, Baku',
+        status: DeliveryStatus.delivered,
+        estimatedTime: 'Delivered',
+        fee: 4.00,
+        createdAt: now.subtract(const Duration(hours: 6)),
+        updatedAt: now.subtract(const Duration(hours: 4)),
+      ),
+    ];
+  }
+
+  Future<void> _simulateLatency([int divisor = 1]) async {
+    if (networkDelay == Duration.zero) return;
+    await Future<void>.delayed(
+      Duration(milliseconds: networkDelay.inMilliseconds ~/ divisor),
+    );
+  }
+
+  Future<List<DeliveryOrder>> _getOrSeedOrders() async {
+    final stored = await _localStorage.loadOrders();
+    if (stored != null) return stored;
+
+    final demoOrders = _buildInitialDemoOrders();
+    await _localStorage.saveOrders(demoOrders);
+    return demoOrders;
+  }
+
+  String _generateUniqueTrackingCode(List<DeliveryOrder> existingOrders) {
+    final existingCodes = existingOrders
+        .map((order) => order.trackingCode)
+        .toSet();
+    String candidate;
+    do {
+      final number = 1000 + _random.nextInt(9000);
+      candidate = 'TRK-$number';
+    } while (existingCodes.contains(candidate));
+    return candidate;
+  }
 
   Future<List<DeliveryOrder>> fetchOrders({bool forceError = false}) async {
-    await Future<void>.delayed(networkDelay);
+    await _simulateLatency();
 
     if (forceError) {
       throw const CourierServiceException(
@@ -82,31 +176,87 @@ class CourierService {
       );
     }
 
-    return List<DeliveryOrder>.unmodifiable(_mockOrders);
+    final orders = await _getOrSeedOrders();
+    return List<DeliveryOrder>.unmodifiable(orders);
+  }
+
+  Future<DeliveryOrder> createOrder({
+    required String recipientName,
+    required String address,
+    required String estimatedTime,
+    required double fee,
+  }) async {
+    await _simulateLatency(2);
+
+    final orders = await _getOrSeedOrders();
+    final now = DateTime.now();
+    final newOrder = DeliveryOrder(
+      id: 'ord-${now.microsecondsSinceEpoch}',
+      trackingCode: _generateUniqueTrackingCode(orders),
+      recipientName: recipientName.trim(),
+      address: address.trim(),
+      status: DeliveryStatus.pending,
+      estimatedTime: estimatedTime.trim(),
+      fee: fee,
+      createdAt: now,
+      updatedAt: now,
+    );
+
+    final updatedList = [newOrder, ...orders];
+    await _localStorage.saveOrders(updatedList);
+    return newOrder;
   }
 
   Future<DeliveryOrder> updateOrderStatus(
     String orderId,
     DeliveryStatus newStatus,
   ) async {
-    await Future<void>.delayed(
-      Duration(milliseconds: networkDelay.inMilliseconds ~/ 2),
-    );
+    await _simulateLatency(2);
 
-    final index = _mockOrders.indexWhere((order) => order.id == orderId);
+    final orders = await _getOrSeedOrders();
+    final index = orders.indexWhere((order) => order.id == orderId);
     if (index == -1) {
       throw const CourierServiceException('Delivery order not found.');
     }
 
-    final current = _mockOrders[index];
+    final current = orders[index];
+    if (!current.status.canTransitionTo(newStatus)) {
+      throw CourierServiceException(
+        'Invalid status transition from ${current.status.label} to ${newStatus.label}.',
+      );
+    }
+
     final updated = current.copyWith(
       status: newStatus,
       estimatedTime: newStatus == DeliveryStatus.delivered
-          ? 'Delivered just now'
+          ? 'Delivered'
           : current.estimatedTime,
+      updatedAt: DateTime.now(),
     );
 
-    _mockOrders[index] = updated;
+    final updatedList = List<DeliveryOrder>.of(orders);
+    updatedList[index] = updated;
+    await _localStorage.saveOrders(updatedList);
     return updated;
+  }
+
+  Future<void> deleteOrder(String orderId) async {
+    await _simulateLatency(2);
+
+    final orders = await _getOrSeedOrders();
+    final updatedList = orders.where((order) => order.id != orderId).toList();
+    if (updatedList.length == orders.length) {
+      throw const CourierServiceException('Delivery order not found.');
+    }
+
+    await _localStorage.saveOrders(updatedList);
+  }
+
+  Future<List<DeliveryOrder>> resetDemoData() async {
+    await _simulateLatency(2);
+
+    final demoOrders = _buildInitialDemoOrders();
+    await _localStorage.saveOrders(demoOrders);
+    return List<DeliveryOrder>.unmodifiable(demoOrders);
   }
 }

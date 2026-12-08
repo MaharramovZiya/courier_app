@@ -2,8 +2,13 @@ import 'package:courier_app/main.dart';
 import 'package:courier_app/services/courier_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+  });
+
   testWidgets('Loads mock deliveries, filters, and advances status', (
     WidgetTester tester,
   ) async {
@@ -13,19 +18,19 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Courier Tracker'), findsOneWidget);
-    expect(find.text('CR-2026-001'), findsOneWidget);
+    expect(find.text('TRK-2601'), findsOneWidget);
     expect(find.text('Aysel Mammadova'), findsOneWidget);
 
     await tester.tap(find.widgetWithText(ChoiceChip, 'Delivered'));
     await tester.pumpAndSettle();
-    expect(find.text('CR-2026-004'), findsOneWidget);
-    expect(find.text('CR-2026-001'), findsNothing);
+    expect(find.text('TRK-2604'), findsOneWidget);
+    expect(find.text('TRK-2601'), findsNothing);
 
     await tester.tap(find.widgetWithText(ChoiceChip, 'All'));
     await tester.pumpAndSettle();
 
-    await tester.ensureVisible(find.text('CR-2026-002'));
-    await tester.tap(find.text('CR-2026-002'));
+    await tester.ensureVisible(find.text('TRK-2602'));
+    await tester.tap(find.text('TRK-2602'));
     await tester.pumpAndSettle();
 
     final actionButton = find.text('Mark as Picked Up');
@@ -35,6 +40,46 @@ void main() {
     await tester.tap(actionButton);
     await tester.pumpAndSettle();
     expect(find.text('Start Delivery (On the Way)'), findsOneWidget);
+  });
+
+  testWidgets('Creates a new delivery via bottom sheet and deletes it', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      CourierApp(service: CourierService(networkDelay: Duration.zero)),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('New Delivery'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Recipient Name'),
+      'Orkhan Veliyev',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Delivery Address'),
+      'Istiglaliyyat St 12, Baku',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Delivery Fee (\$)'),
+      '9.50',
+    );
+
+    await tester.tap(find.text('Create Delivery'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Orkhan Veliyev'), findsOneWidget);
+
+    await tester.tap(find.text('Orkhan Veliyev'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Delete delivery'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Orkhan Veliyev'), findsNothing);
   });
 
   testWidgets('Search shows empty state and clears filters cleanly', (
@@ -54,7 +99,7 @@ void main() {
     await tester.tap(find.text('Clear filters'));
     await tester.pumpAndSettle();
 
-    expect(find.text('CR-2026-001'), findsOneWidget);
+    expect(find.text('TRK-2601'), findsOneWidget);
   });
 
   testWidgets(
@@ -76,7 +121,7 @@ void main() {
       await tester.tap(find.text('Retry'));
       await tester.pumpAndSettle();
 
-      expect(find.text('CR-2026-001'), findsOneWidget);
+      expect(find.text('TRK-2601'), findsOneWidget);
     },
   );
 }

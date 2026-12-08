@@ -1,0 +1,112 @@
+import 'package:courier_app/models/delivery_order.dart';
+import 'package:courier_app/providers/delivery_provider.dart';
+import 'package:courier_app/services/courier_service.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+void main() {
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+  });
+
+  CourierService createService() => CourierService(networkDelay: Duration.zero);
+
+  group('DeliveryProvider', () {
+    test('loads initial demo orders and computes summary counts', () async {
+      final provider = DeliveryProvider(service: createService());
+      await provider.loadOrders();
+
+      expect(provider.viewState, DeliveryViewState.loaded);
+      expect(provider.totalCount, 6);
+      expect(provider.activeCount, 4);
+      expect(provider.deliveredCount, 2);
+    });
+
+    test(
+      'filters by status and searches by tracking code or recipient',
+      () async {
+        final provider = DeliveryProvider(service: createService());
+        await provider.loadOrders();
+
+        provider.setFilter(DeliveryFilter.delivered);
+        expect(provider.filteredOrders.length, 2);
+
+        provider.setFilter(DeliveryFilter.active);
+        expect(provider.filteredOrders.length, 4);
+
+        provider.setSearchQuery('aysel');
+        expect(provider.filteredOrders.length, 1);
+        expect(provider.filteredOrders.first.trackingCode, 'TRK-2601');
+
+        provider.clearFilters();
+        expect(provider.selectedFilter, DeliveryFilter.all);
+        expect(provider.searchQuery, isEmpty);
+        expect(provider.filteredOrders.length, 6);
+      },
+    );
+
+    test('adds a new order and persists it across provider reloads', () async {
+      final provider = DeliveryProvider(service: createService());
+      await provider.loadOrders();
+
+      final created = await provider.addOrder(
+        recipientName: 'Kamran Rustamov',
+        address: 'Fountain Square 10, Baku',
+        estimatedTime: '30 mins',
+        fee: 8.25,
+      );
+
+      expect(created, isNotNull);
+      expect(created!.trackingCode, startsWith('TRK-'));
+      expect(created.status, DeliveryStatus.pending);
+      expect(provider.totalCount, 7);
+
+      // Re-create provider to simulate app restart using same SharedPreferences.
+      final reloadedProvider = DeliveryProvider(service: createService());
+      await reloadedProvider.loadOrders();
+
+      expect(reloadedProvider.totalCount, 7);
+      expect(
+        reloadedProvider.getOrderById(created.id)?.recipientName,
+        'Kamran Rustamov',
+      );
+    });
+
+    test('advances status, deletes order, and resets demo data', () async {
+      final provider = DeliveryProvider(service: createService());
+      await provider.loadOrders();
+
+      final pendingOrder = provider.getOrderById('ord-102')!;
+      expect(pendingOrder.status, DeliveryStatus.pending);
+
+      final advanced = await provider.advanceOrderStatus(pendingOrder.id);
+      expect(advanced, isTrue);
+      expect(
+        provider.getOrderById(pendingOrder.id)?.status,
+        DeliveryStatus.pickedUp,
+      );
+
+      final deleted = await provider.deleteOrder(pendingOrder.id);
+      expect(deleted, isTrue);
+      expect(provider.getOrderById(pendingOrder.id), isNull);
+      expect(provider.totalCount, 5);
+
+      final resetOk = await provider.resetDemoData();
+      expect(resetOk, isTrue);
+      expect(provider.totalCount, 6);
+      expect(provider.getOrderById('ord-102')?.status, DeliveryStatus.pending);
+    });
+
+    test('handles forced network error and recovers on retry', () async {
+      final provider = DeliveryProvider(service: createService());
+      await provider.loadOrders(forceError: true);
+
+      expect(provider.viewState, DeliveryViewState.error);
+      expect(provider.errorMessage, isNotNull);
+
+      await provider.loadOrders();
+      expect(provider.viewState, DeliveryViewState.loaded);
+      expect(provider.totalCount, 6);
+    });
+  });
+}
